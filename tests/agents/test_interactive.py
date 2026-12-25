@@ -12,7 +12,9 @@ def test_successful_completion_with_confirmation():
     ):  # Confirm action with Enter, then no new task
         agent = InteractiveAgent(
             model=DeterministicModel(
-                outputs=["Finishing\n```bash\necho 'MICRO_SWE_AGENT_FINAL_OUTPUT'\necho 'completed'\n```"]
+                outputs=[
+                    "Finishing\n```bash\necho 'MICRO_SWE_AGENT_FINAL_OUTPUT'\necho 'completed'\n```"
+                ]
             ),
             env=LocalEnvironment(),
         )
@@ -48,7 +50,11 @@ def test_action_rejection_and_recovery():
         assert result == "recovered"
         assert agent.model.n_calls == 2
         # Should have rejection message in conversation
-        rejection_messages = [msg for msg in agent.messages if "User rejected this action" in msg.get("content", "")]
+        rejection_messages = [
+            msg
+            for msg in agent.messages
+            if "User rejected this action" in msg.get("content", "")
+        ]
         assert len(rejection_messages) == 1
 
 
@@ -64,7 +70,9 @@ def test_yolo_mode_activation():
     ):
         agent = InteractiveAgent(
             model=DeterministicModel(
-                outputs=["Test command\n```bash\necho 'MICRO_SWE_AGENT_FINAL_OUTPUT'\necho 'yolo works'\n```"]
+                outputs=[
+                    "Test command\n```bash\necho 'MICRO_SWE_AGENT_FINAL_OUTPUT'\necho 'yolo works'\n```"
+                ]
             ),
             env=LocalEnvironment(),
         )
@@ -88,7 +96,9 @@ def test_help_command():
         with patch("microsweagent.agents.interactive.console.print") as mock_print:
             agent = InteractiveAgent(
                 model=DeterministicModel(
-                    outputs=["Test help\n```bash\necho 'MICRO_SWE_AGENT_FINAL_OUTPUT'\necho 'help shown'\n```"]
+                    outputs=[
+                        "Test help\n```bash\necho 'MICRO_SWE_AGENT_FINAL_OUTPUT'\necho 'help shown'\n```"
+                    ]
                 ),
                 env=LocalEnvironment(),
             )
@@ -97,7 +107,9 @@ def test_help_command():
             assert exit_status == "Submitted"
             assert result == "help shown"
             # Check that help was printed
-            help_calls = [call for call in mock_print.call_args_list if "/y" in str(call)]
+            help_calls = [
+                call for call in mock_print.call_args_list if "/y" in str(call)
+            ]
             assert len(help_calls) > 0
 
 
@@ -122,7 +134,9 @@ def test_whitelisted_actions_skip_confirmation():
         assert result == "no confirmation needed"
 
 
-def _test_interruption_helper(interruption_input, expected_message_fragment, problem_statement="Test interruption"):
+def _test_interruption_helper(
+    interruption_input, expected_message_fragment, problem_statement="Test interruption"
+):
     """Helper function for testing interruption scenarios."""
     agent = InteractiveAgent(
         model=DeterministicModel(
@@ -155,14 +169,20 @@ def _test_interruption_helper(interruption_input, expected_message_fragment, pro
             return interruption_input  # For the interruption handling
         return ""  # Confirm all subsequent actions
 
-    with patch("microsweagent.agents.interactive.prompt_session.prompt", side_effect=mock_input):
+    with patch(
+        "microsweagent.agents.interactive.prompt_session.prompt", side_effect=mock_input
+    ):
         with patch.object(agent, "query", side_effect=mock_query):
             exit_status, result = agent.run(problem_statement)
 
     assert exit_status == "Submitted"
     assert result == "recovered from interrupt"
     # Check that the expected interruption message was added
-    interrupt_messages = [msg for msg in agent.messages if expected_message_fragment in msg.get("content", "")]
+    interrupt_messages = [
+        msg
+        for msg in agent.messages
+        if expected_message_fragment in msg.get("content", "")
+    ]
     assert len(interrupt_messages) == 1
 
     return agent, interrupt_messages[0]
@@ -170,7 +190,9 @@ def _test_interruption_helper(interruption_input, expected_message_fragment, pro
 
 def test_interruption_handling_with_message():
     """Test that interruption with user message is handled properly."""
-    agent, interrupt_message = _test_interruption_helper("User interrupted", "Interrupted by user")
+    agent, interrupt_message = _test_interruption_helper(
+        "User interrupted", "Interrupted by user"
+    )
 
     # Additional verification specific to this test
     assert "User interrupted" in interrupt_message["content"]
@@ -218,7 +240,9 @@ def test_non_whitelisted_action_requires_confirmation():
     ):
         agent = InteractiveAgent(
             model=DeterministicModel(
-                outputs=["Non-whitelisted\n```bash\necho 'MICRO_SWE_AGENT_FINAL_OUTPUT'\necho 'confirmed'\n```"]
+                outputs=[
+                    "Non-whitelisted\n```bash\necho 'MICRO_SWE_AGENT_FINAL_OUTPUT'\necho 'confirmed'\n```"
+                ]
             ),
             env=LocalEnvironment(),
             whitelist_actions=[r"ls.*"],  # Only ls commands whitelisted
@@ -243,7 +267,9 @@ def test_human_mode_basic_functionality():
         ],
     ):
         agent = InteractiveAgent(
-            model=DeterministicModel(outputs=[]),  # LM shouldn't be called in human mode
+            model=DeterministicModel(
+                outputs=[]
+            ),  # LM shouldn't be called in human mode
             env=LocalEnvironment(),
             mode="human",
         )
@@ -267,7 +293,9 @@ def test_human_mode_switch_to_yolo():
     ):
         agent = InteractiveAgent(
             model=DeterministicModel(
-                outputs=["LM action\n```bash\necho 'MICRO_SWE_AGENT_FINAL_OUTPUT'\necho 'switched to yolo'\n```"]
+                outputs=[
+                    "LM action\n```bash\necho 'MICRO_SWE_AGENT_FINAL_OUTPUT'\necho 'switched to yolo'\n```"
+                ]
             ),
             env=LocalEnvironment(),
             mode="human",
@@ -292,7 +320,9 @@ def test_human_mode_switch_to_confirm():
     ):
         agent = InteractiveAgent(
             model=DeterministicModel(
-                outputs=["LM action\n```bash\necho 'MICRO_SWE_AGENT_FINAL_OUTPUT'\necho 'switched to confirm'\n```"]
+                outputs=[
+                    "LM action\n```bash\necho 'MICRO_SWE_AGENT_FINAL_OUTPUT'\necho 'switched to confirm'\n```"
+                ]
             ),
             env=LocalEnvironment(),
             mode="human",
@@ -331,7 +361,11 @@ def test_confirmation_mode_switch_to_human_with_rejection():
         assert result == "human command after rejection"
         assert agent.config.mode == "human"
         # Should have rejection message
-        rejection_messages = [msg for msg in agent.messages if "Switching to human mode" in msg.get("content", "")]
+        rejection_messages = [
+            msg
+            for msg in agent.messages
+            if "Switching to human mode" in msg.get("content", "")
+        ]
         assert len(rejection_messages) == 1
 
 
@@ -346,7 +380,9 @@ def test_confirmation_mode_switch_to_yolo_and_continue():
     ):
         agent = InteractiveAgent(
             model=DeterministicModel(
-                outputs=["LM action\n```bash\necho 'MICRO_SWE_AGENT_FINAL_OUTPUT'\necho 'switched and continued'\n```"]
+                outputs=[
+                    "LM action\n```bash\necho 'MICRO_SWE_AGENT_FINAL_OUTPUT'\necho 'switched and continued'\n```"
+                ]
             ),
             env=LocalEnvironment(),
             mode="confirm",
@@ -396,7 +432,11 @@ def test_mode_switch_during_keyboard_interrupt():
     assert result == "recovered after mode switch"
     assert agent.config.mode == "yolo"
     # Should have interruption message
-    interrupt_messages = [msg for msg in agent.messages if "Temporary interruption caught" in msg.get("content", "")]
+    interrupt_messages = [
+        msg
+        for msg in agent.messages
+        if "Temporary interruption caught" in msg.get("content", "")
+    ]
     assert len(interrupt_messages) == 1
 
 
@@ -412,7 +452,9 @@ def test_already_in_mode_behavior():
     ):
         agent = InteractiveAgent(
             model=DeterministicModel(
-                outputs=["Test action\n```bash\necho 'MICRO_SWE_AGENT_FINAL_OUTPUT'\necho 'already in mode'\n```"]
+                outputs=[
+                    "Test action\n```bash\necho 'MICRO_SWE_AGENT_FINAL_OUTPUT'\necho 'already in mode'\n```"
+                ]
             ),
             env=LocalEnvironment(),
             mode="confirm",
@@ -476,7 +518,9 @@ def test_all_mode_transitions_confirm_to_human():
         ],
     ):
         agent = InteractiveAgent(
-            model=DeterministicModel(outputs=["LM action\n```bash\necho 'rejected action'\n```"]),
+            model=DeterministicModel(
+                outputs=["LM action\n```bash\necho 'rejected action'\n```"]
+            ),
             env=LocalEnvironment(),
             mode="confirm",
         )
@@ -501,7 +545,9 @@ def test_help_command_from_different_contexts():
         with patch("microsweagent.agents.interactive.console.print") as mock_print:
             agent = InteractiveAgent(
                 model=DeterministicModel(
-                    outputs=["Test action\n```bash\necho 'MICRO_SWE_AGENT_FINAL_OUTPUT'\necho 'help works'\n```"]
+                    outputs=[
+                        "Test action\n```bash\necho 'MICRO_SWE_AGENT_FINAL_OUTPUT'\necho 'help works'\n```"
+                    ]
                 ),
                 env=LocalEnvironment(),
                 mode="confirm",
@@ -511,7 +557,11 @@ def test_help_command_from_different_contexts():
             assert exit_status == "Submitted"
             assert result == "help works"
             # Verify help was shown
-            help_calls = [call for call in mock_print.call_args_list if "Current mode: " in str(call)]
+            help_calls = [
+                call
+                for call in mock_print.call_args_list
+                if "Current mode: " in str(call)
+            ]
             assert len(help_calls) > 0
 
 
@@ -536,7 +586,11 @@ def test_help_command_from_human_mode():
             assert exit_status == "Submitted"
             assert result == "help in human mode"
             # Verify help was shown
-            help_calls = [call for call in mock_print.call_args_list if "Current mode: " in str(call)]
+            help_calls = [
+                call
+                for call in mock_print.call_args_list
+                if "Current mode: " in str(call)
+            ]
             assert len(help_calls) > 0
 
 
@@ -604,10 +658,18 @@ def test_limits_exceeded_with_user_continuation():
     )
 
     # Mock input() to provide new limits when prompted
-    with patch("builtins.input", side_effect=["10", "5.0"]):  # New step_limit=10, cost_limit=5.0
-        with patch("microsweagent.agents.interactive.prompt_session.prompt", side_effect=[""]):  # No new task
-            with patch("microsweagent.agents.interactive.console.print"):  # Suppress console output
-                exit_status, result = agent.run("Test limits exceeded with continuation")
+    with patch(
+        "builtins.input", side_effect=["10", "5.0"]
+    ):  # New step_limit=10, cost_limit=5.0
+        with patch(
+            "microsweagent.agents.interactive.prompt_session.prompt", side_effect=[""]
+        ):  # No new task
+            with patch(
+                "microsweagent.agents.interactive.console.print"
+            ):  # Suppress console output
+                exit_status, result = agent.run(
+                    "Test limits exceeded with continuation"
+                )
 
     assert exit_status == "Submitted"
     assert result == "completed after limit increase"
@@ -638,7 +700,9 @@ def test_limits_exceeded_multiple_times_with_continuation():
     # Mock input() to provide new limits multiple times
     # First limit increase: step_limit=2, then step_limit=10 when exceeded again
     with patch("builtins.input", side_effect=["2", "100.0", "10", "100.0"]):
-        with patch("microsweagent.agents.interactive.prompt_session.prompt", side_effect=[""]):  # No new task
+        with patch(
+            "microsweagent.agents.interactive.prompt_session.prompt", side_effect=[""]
+        ):  # No new task
             with patch("microsweagent.agents.interactive.console.print"):
                 exit_status, result = agent.run("Test multiple limit increases")
 
@@ -675,7 +739,9 @@ def test_continue_after_completion_with_new_task():
         assert agent.model.n_calls == 2
         # Should have the new task message in conversation
         new_task_messages = [
-            msg for msg in agent.messages if "The user added a new task: Create a new file" in msg.get("content", "")
+            msg
+            for msg in agent.messages
+            if "The user added a new task: Create a new file" in msg.get("content", "")
         ]
         assert len(new_task_messages) == 1
 
@@ -703,7 +769,11 @@ def test_continue_after_completion_without_new_task():
         assert result == "original task completed"
         assert agent.model.n_calls == 1
         # Should not have any new task messages
-        new_task_messages = [msg for msg in agent.messages if "The user added a new task" in msg.get("content", "")]
+        new_task_messages = [
+            msg
+            for msg in agent.messages
+            if "The user added a new task" in msg.get("content", "")
+        ]
         assert len(new_task_messages) == 0
 
 
@@ -736,7 +806,11 @@ def test_continue_after_completion_multiple_cycles():
         assert result == "third completed"
         assert agent.model.n_calls == 3
         # Should have both new task messages
-        new_task_messages = [msg for msg in agent.messages if "The user added a new task" in msg.get("content", "")]
+        new_task_messages = [
+            msg
+            for msg in agent.messages
+            if "The user added a new task" in msg.get("content", "")
+        ]
         assert len(new_task_messages) == 2
         assert "Second task" in new_task_messages[0]["content"]
         assert "Third task" in new_task_messages[1]["content"]
@@ -768,5 +842,9 @@ def test_continue_after_completion_in_yolo_mode():
         assert agent.config.mode == "yolo"
         assert agent.model.n_calls == 2
         # Should have the new task message
-        new_task_messages = [msg for msg in agent.messages if "Create a second task" in msg.get("content", "")]
+        new_task_messages = [
+            msg
+            for msg in agent.messages
+            if "Create a second task" in msg.get("content", "")
+        ]
         assert len(new_task_messages) == 1

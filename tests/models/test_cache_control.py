@@ -17,13 +17,23 @@ def test_set_cache_control_basic():
         {"role": "system", "content": "You are a helpful assistant."},
         {
             "role": "user",
-            "content": [{"type": "text", "text": "Hello, how are you?", "cache_control": {"type": "ephemeral"}}],
+            "content": [
+                {
+                    "type": "text",
+                    "text": "Hello, how are you?",
+                    "cache_control": {"type": "ephemeral"},
+                }
+            ],
         },
         {"role": "assistant", "content": "I'm doing well, thank you!"},
         {
             "role": "user",
             "content": [
-                {"type": "text", "text": "Can you help me with coding?", "cache_control": {"type": "ephemeral"}}
+                {
+                    "type": "text",
+                    "text": "Can you help me with coding?",
+                    "cache_control": {"type": "ephemeral"},
+                }
             ],
         },
         {"role": "assistant", "content": "Of course! I'd be happy to help."},
@@ -46,6 +56,12 @@ def test_set_cache_control_with_offset():
     result = set_cache_control(input_messages, last_n_messages_offset=1)
 
     # Only the first two messages should have cache control
-    assert "cache_control" not in result[2].get("content", {})  # Third message should not have cache control
-    assert isinstance(result[0]["content"], list)  # First message should have cache control
-    assert isinstance(result[1]["content"], list)  # Second message should have cache control
+    assert "cache_control" not in result[2].get(
+        "content", {}
+    )  # Third message should not have cache control
+    assert isinstance(
+        result[0]["content"], list
+    )  # First message should have cache control
+    assert isinstance(
+        result[1]["content"], list
+    )  # Second message should have cache control

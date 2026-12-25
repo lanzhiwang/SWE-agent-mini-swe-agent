@@ -49,7 +49,9 @@ async def test_everything_integration_test():
     )
     async with app.run_test() as pilot:
         assert app.agent_state == "RUNNING"
-        assert "You are a helpful assistant that can do anything." in get_screen_text(app)
+        assert "You are a helpful assistant that can do anything." in get_screen_text(
+            app
+        )
         assert "press enter" not in get_screen_text(app).lower()
         assert "Step 1/1" in app.title
         await pilot.pause(0.7)
@@ -64,12 +66,16 @@ async def test_everything_integration_test():
         # Navigate to page 1
         await pilot.press("h")
         assert "Step 1/2" in app.title
-        assert "You are a helpful assistant that can do anything." in get_screen_text(app)
+        assert "You are a helpful assistant that can do anything." in get_screen_text(
+            app
+        )
         assert "press enter" not in get_screen_text(app).lower()
         await pilot.press("h")
         # should remain on same page
         assert "Step 1/2" in app.title
-        assert "You are a helpful assistant that can do anything." in get_screen_text(app)
+        assert "You are a helpful assistant that can do anything." in get_screen_text(
+            app
+        )
         # Back to current latest page
         await pilot.press("l")
         assert "Step 2/2" in app.title
@@ -102,7 +108,9 @@ async def test_everything_integration_test():
         # More navigation
         await pilot.press("0")
         assert "Step 1/6" in app.title
-        assert "You are a helpful assistant that can do anything." in get_screen_text(app)
+        assert "You are a helpful assistant that can do anything." in get_screen_text(
+            app
+        )
         await pilot.press("$")
         assert "Step 6/6" in app.title
         assert "MICRO_SWE_AGENT_FINAL_OUTPUT" in get_screen_text(app)
@@ -133,7 +141,10 @@ def test_messages_to_steps_edge_cases():
             {"role": "assistant", "content": "Assistant"},
             {"role": "user", "content": "User1"},
         ],
-        [{"role": "assistant", "content": "Assistant2"}, {"role": "user", "content": "User2"}],
+        [
+            {"role": "assistant", "content": "Assistant2"},
+            {"role": "user", "content": "User2"},
+        ],
     ]
     assert _messages_to_steps(messages) == expected
 
@@ -158,7 +169,10 @@ async def test_empty_agent_content():
         # Initially should show waiting message
         await pilot.pause(0.1)
         content = get_screen_text(app)
-        assert "Waiting for agent to start" in content or "You are a helpful assistant" in content
+        assert (
+            "Waiting for agent to start" in content
+            or "You are a helpful assistant" in content
+        )
 
 
 async def test_log_message_filtering():
@@ -183,14 +197,20 @@ async def test_log_message_filtering():
         await pilot.pause(0.2)
 
         # Verify warning was emitted and handled (note the extra space in the actual format)
-        app.notify.assert_any_call("[WARNING]  Test warning message", severity="warning")
+        app.notify.assert_any_call(
+            "[WARNING]  Test warning message", severity="warning"
+        )
 
 
 async def test_list_content_rendering():
     """Test rendering of messages with list content vs string content."""
     # Create a model that will add messages with list content
     app = AgentApp(
-        model=DeterministicModel(outputs=["Simple response\n```bash\necho 'MICRO_SWE_AGENT_FINAL_OUTPUT'\n```"]),
+        model=DeterministicModel(
+            outputs=[
+                "Simple response\n```bash\necho 'MICRO_SWE_AGENT_FINAL_OUTPUT'\n```"
+            ]
+        ),
         env=LocalEnvironment(),
         task="Content test",
         mode="yolo",
@@ -201,7 +221,9 @@ async def test_list_content_rendering():
         await pilot.pause(0.2)
 
         # Now manually add a message with list content to test rendering
-        app.agent.messages.append({"role": "assistant", "content": [{"text": "Line 1"}, {"text": "Line 2"}]})
+        app.agent.messages.append(
+            {"role": "assistant", "content": [{"text": "Line 1"}, {"text": "Line 2"}]}
+        )
 
         # Trigger the message update logic to refresh step count and navigate to last step
         app.on_message_added()
@@ -293,7 +315,9 @@ async def test_agent_successful_completion_notification():
     """Test that agent completion with 'Submitted' status triggers notification."""
     app = AgentApp(
         model=DeterministicModel(
-            outputs=["Completing task\n```bash\necho 'MICRO_SWE_AGENT_FINAL_OUTPUT'\necho 'success'\n```"]
+            outputs=[
+                "Completing task\n```bash\necho 'MICRO_SWE_AGENT_FINAL_OUTPUT'\necho 'success'\n```"
+            ]
         ),
         env=LocalEnvironment(),
         task="Completion test",
@@ -315,7 +339,9 @@ async def test_whitelist_actions_bypass_confirmation():
     """Test that whitelisted actions bypass confirmation."""
     app = AgentApp(
         model=DeterministicModel(
-            outputs=["Whitelisted action\n```bash\necho 'safe' && echo 'MICRO_SWE_AGENT_FINAL_OUTPUT'\n```"]
+            outputs=[
+                "Whitelisted action\n```bash\necho 'safe' && echo 'MICRO_SWE_AGENT_FINAL_OUTPUT'\n```"
+            ]
         ),
         env=LocalEnvironment(),
         task="Whitelist test",
@@ -366,7 +392,10 @@ async def test_scrolling_behavior():
     """Test scrolling up and down behavior."""
     app = AgentApp(
         model=DeterministicModel(
-            outputs=["Long response" * 100 + "\n```bash\necho 'MICRO_SWE_AGENT_FINAL_OUTPUT'\n```"]
+            outputs=[
+                "Long response" * 100
+                + "\n```bash\necho 'MICRO_SWE_AGENT_FINAL_OUTPUT'\n```"
+            ]
         ),
         env=LocalEnvironment(),
         task="Scroll test",
@@ -389,7 +418,11 @@ def test_log_handler_cleanup():
     initial_handlers = len(logging.getLogger().handlers)
 
     app = AgentApp(
-        model=DeterministicModel(outputs=["Simple response\n```bash\necho 'MICRO_SWE_AGENT_FINAL_OUTPUT'\n```"]),
+        model=DeterministicModel(
+            outputs=[
+                "Simple response\n```bash\necho 'MICRO_SWE_AGENT_FINAL_OUTPUT'\n```"
+            ]
+        ),
         env=LocalEnvironment(),
         task="Cleanup test",
         mode="yolo",
@@ -420,7 +453,13 @@ def test_add_log_emit_callback():
 
     # Create a log record
     record = logging.LogRecord(
-        name="test", level=logging.WARNING, pathname="test.py", lineno=1, msg="Test message", args=(), exc_info=None
+        name="test",
+        level=logging.WARNING,
+        pathname="test.py",
+        lineno=1,
+        msg="Test message",
+        args=(),
+        exc_info=None,
     )
 
     handler.emit(record)
@@ -453,7 +492,9 @@ async def test_yolo_mode_confirms_pending_action():
         assert app.agent.config.mode == "confirm"
         assert app.agent_state == "AWAITING_CONFIRMATION"
         assert "echo 'test'" in get_screen_text(app)
-        assert "press [bold]enter[/bold] to confirm action" in get_screen_text(app).lower()
+        assert (
+            "press [bold]enter[/bold] to confirm action" in get_screen_text(app).lower()
+        )
 
         # Press 'y' to switch to YOLO mode - this should also confirm the pending action
         await pilot.press("y")
@@ -461,7 +502,9 @@ async def test_yolo_mode_confirms_pending_action():
 
         # Verify mode changed to yolo and action was automatically confirmed
         assert app.agent.config.mode == "yolo"
-        assert app.agent_state != "AWAITING_CONFIRMATION"  # Should no longer be awaiting confirmation
+        assert (
+            app.agent_state != "AWAITING_CONFIRMATION"
+        )  # Should no longer be awaiting confirmation
 
         # The action should have been executed, so we should see the next step
         assert "Step 3/3" in app.title or app.agent_state == "STOPPED"

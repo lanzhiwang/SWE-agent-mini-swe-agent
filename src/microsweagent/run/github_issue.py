@@ -14,7 +14,9 @@ from microsweagent.models import get_model
 from microsweagent.run.extra.config import configure_if_first_time
 from microsweagent.run.utils.save import save_traj
 
-DEFAULT_CONFIG = Path(os.getenv("MSWEA_GITHUB_CONFIG_PATH", builtin_config_dir / "github_issue.yaml"))
+DEFAULT_CONFIG = Path(
+    os.getenv("MSWEA_GITHUB_CONFIG_PATH", builtin_config_dir / "github_issue.yaml")
+)
 console = Console(highlight=False)
 app = typer.Typer(rich_markup_mode="rich", add_completion=False)
 
@@ -22,7 +24,9 @@ app = typer.Typer(rich_markup_mode="rich", add_completion=False)
 def fetch_github_issue(issue_url: str) -> str:
     """Fetch GitHub issue text from the URL."""
     # Convert GitHub issue URL to API URL
-    api_url = issue_url.replace("github.com", "api.github.com/repos").replace("/issues/", "/issues/")
+    api_url = issue_url.replace("github.com", "api.github.com/repos").replace(
+        "/issues/", "/issues/"
+    )
 
     headers = {}
     if github_token := os.getenv("GITHUB_TOKEN"):
@@ -39,8 +43,12 @@ def fetch_github_issue(issue_url: str) -> str:
 
 @app.command()
 def main(
-    issue_url: str = typer.Option(prompt="Enter GitHub issue URL", help="GitHub issue URL"),
-    config: Path = typer.Option(DEFAULT_CONFIG, "-c", "--config", help="Path to config file"),
+    issue_url: str = typer.Option(
+        prompt="Enter GitHub issue URL", help="GitHub issue URL"
+    ),
+    config: Path = typer.Option(
+        DEFAULT_CONFIG, "-c", "--config", help="Path to config file"
+    ),
     model: str | None = typer.Option(None, "-m", "--model", help="Model to use"),
     yolo: bool = typer.Option(False, "-y", "--yolo", help="Run without confirmation"),
 ) -> InteractiveAgent:
@@ -62,7 +70,12 @@ def main(
 
     repo_url = issue_url.split("/issues/")[0]
     if github_token := os.getenv("GITHUB_TOKEN"):
-        repo_url = repo_url.replace("https://github.com/", f"https://{github_token}@github.com/") + ".git"
+        repo_url = (
+            repo_url.replace(
+                "https://github.com/", f"https://{github_token}@github.com/"
+            )
+            + ".git"
+        )
 
     agent.env.execute(f"git clone {repo_url} /testbed", cwd="/")
 

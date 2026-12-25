@@ -53,7 +53,9 @@ class RunBatchProgressManager:
         self._instances_by_exit_status = collections.defaultdict(list)
         self._main_progress_bar = Progress(
             SpinnerColumn(spinner_name="dots2"),
-            TextColumn("[progress.description]{task.description} (${task.fields[total_cost]})"),
+            TextColumn(
+                "[progress.description]{task.description} (${task.fields[total_cost]})"
+            ),
             BarColumn(),
             MofNCompleteColumn(),
             TaskProgressColumn(),
@@ -77,12 +79,16 @@ class RunBatchProgressManager:
             "[cyan]Overall Progress", total=num_instances, total_cost="0.00"
         )
 
-        self.render_group = Group(Table(), self._task_progress_bar, self._main_progress_bar)
+        self.render_group = Group(
+            Table(), self._task_progress_bar, self._main_progress_bar
+        )
         self._yaml_report_path = yaml_report_path
 
     @property
     def n_completed(self) -> int:
-        return sum(len(instances) for instances in self._instances_by_exit_status.values())
+        return sum(
+            len(instances) for instances in self._instances_by_exit_status.values()
+        )
 
     def update_exit_status_table(self):
         # We cannot update the existing table, so we need to create a new one and
@@ -95,7 +101,11 @@ class RunBatchProgressManager:
         with self._lock:
             t.show_header = True
             # Sort by number of instances in descending order
-            sorted_items = sorted(self._instances_by_exit_status.items(), key=lambda x: len(x[1]), reverse=True)
+            sorted_items = sorted(
+                self._instances_by_exit_status.items(),
+                key=lambda x: len(x[1]),
+                reverse=True,
+            )
             for status, instances in sorted_items:
                 instances_str = _shorten_str(", ".join(reversed(instances)), 55)
                 t.add_row(status, str(len(instances)), instances_str)
@@ -105,7 +115,8 @@ class RunBatchProgressManager:
     def _update_total_costs(self) -> None:
         with self._lock:
             self._main_progress_bar.update(
-                self._main_task_id, total_cost=f"{microsweagent.models.GLOBAL_MODEL_STATS.cost:.2f}"
+                self._main_task_id,
+                total_cost=f"{microsweagent.models.GLOBAL_MODEL_STATS.cost:.2f}",
             )
 
     def update_instance_status(self, instance_id: str, message: str):

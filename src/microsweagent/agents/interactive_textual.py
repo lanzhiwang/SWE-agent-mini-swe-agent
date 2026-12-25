@@ -21,7 +21,11 @@ from textual.css.query import NoMatches
 from textual.events import Key
 from textual.widgets import Footer, Header, Static, TextArea
 
-from microsweagent.agents.default import AgentConfig, DefaultAgent, NonTerminatingException
+from microsweagent.agents.default import (
+    AgentConfig,
+    DefaultAgent,
+    NonTerminatingException,
+)
 
 
 @dataclass
@@ -58,7 +62,9 @@ class TextualAgent(DefaultAgent):
         if self.config.mode == "confirm" and not any(
             re.match(r, action["action"]) for r in self.config.whitelist_actions
         ):
-            if result := self.app.confirmation_container.request_confirmation(action["action"]):
+            if result := self.app.confirmation_container.request_confirmation(
+                action["action"]
+            ):
                 raise NonTerminatingException(f"Command not executed: {result}")
         return super().execute_action(action)
 
@@ -175,7 +181,8 @@ class AgentApp(App):
 
     def __init__(self, model, env, task: str, **kwargs):
         css_path = os.environ.get(
-            "MSWEA_LOCAL2_STYLE_PATH", str(Path(__file__).parent.parent / "config" / "local2.tcss")
+            "MSWEA_LOCAL2_STYLE_PATH",
+            str(Path(__file__).parent.parent / "config" / "local2.tcss"),
         )
         self.__class__.CSS = Path(css_path).read_text()
         super().__init__()
@@ -185,7 +192,9 @@ class AgentApp(App):
         self._i_step = 0
         self.n_steps = 1
         self.confirmation_container = ConfirmationPromptContainer(self)
-        self.log_handler = AddLogEmitCallback(lambda record: self.call_from_thread(self.on_log_message_emitted, record))
+        self.log_handler = AddLogEmitCallback(
+            lambda record: self.call_from_thread(self.on_log_message_emitted, record)
+        )
         logging.getLogger().addHandler(self.log_handler)
         self._spinner = Spinner("dots")
         self.exit_status: str | None = None
@@ -218,7 +227,9 @@ class AgentApp(App):
         self.agent_state = "RUNNING"
         self.update_content()
         self.set_interval(1 / 8, self._update_headers)
-        threading.Thread(target=lambda: self.agent.run(self.agent_task), daemon=True).start()
+        threading.Thread(
+            target=lambda: self.agent.run(self.agent_task), daemon=True
+        ).start()
 
     # --- Reacting to events ---
 
@@ -233,7 +244,9 @@ class AgentApp(App):
     def on_log_message_emitted(self, record: logging.LogRecord) -> None:
         """Handle log messages of warning level or higher by showing them as notifications."""
         if record.levelno >= logging.WARNING:
-            self.notify(f"[{record.levelname}] {record.getMessage()}", severity="warning")
+            self.notify(
+                f"[{record.levelname}] {record.getMessage()}", severity="warning"
+            )
 
     def on_unmount(self) -> None:
         """Clean up the log handler when the app shuts down."""
@@ -267,12 +280,15 @@ class AgentApp(App):
             container.mount(message_container)
             role = message["role"].replace("assistant", "micro-swe-agent")
             message_container.mount(Static(role.upper(), classes="message-header"))
-            message_container.mount(Static(Text(content_str, no_wrap=False), classes="message-content"))
+            message_container.mount(
+                Static(Text(content_str, no_wrap=False), classes="message-content")
+            )
 
         if self.confirmation_container._pending_action is not None:
             self.agent_state = "AWAITING_CONFIRMATION"
         self.confirmation_container.display = (
-            self.confirmation_container._pending_action is not None and self.i_step == len(items) - 1
+            self.confirmation_container._pending_action is not None
+            and self.i_step == len(items) - 1
         )
         if self.confirmation_container.display:
             self.confirmation_container.focus()

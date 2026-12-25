@@ -15,12 +15,21 @@ def update_trajectory():
 
     task = "Blah blah blah"
 
-    model_responses = [msg["content"] for msg in trajectory[2:] if msg["role"] == "assistant"]
+    model_responses = [
+        msg["content"] for msg in trajectory[2:] if msg["role"] == "assistant"
+    ]
     print(f"Got {len(model_responses)} model responses")
 
     with patch("microsweagent.run.micro.get_model") as mock_get_model:
         mock_get_model.return_value = DeterministicModel(outputs=model_responses)
-        main(model_name="tardis", config_spec=DEFAULT_CONFIG, output=traj_path, task=task, yolo=True)
+        main(
+            model_name="tardis",
+            config_spec=DEFAULT_CONFIG,
+            output=traj_path,
+            task=task,
+            yolo=True,
+        )
+
 
 if __name__ == "__main__":
     update_trajectory()

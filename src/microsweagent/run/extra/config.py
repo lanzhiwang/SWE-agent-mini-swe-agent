@@ -54,14 +54,18 @@ def setup():
     """Setup the global config file."""
     console.print(_SETUP_HELP.format(global_config_file=global_config_file))
     default_model = prompt(
-        "Enter your default model (e.g., claude-sonnet-4-20250514): ", default=os.getenv("MSWEA_MODEL_NAME", "")
+        "Enter your default model (e.g., claude-sonnet-4-20250514): ",
+        default=os.getenv("MSWEA_MODEL_NAME", ""),
     ).strip()
     if default_model:
         set_key(global_config_file, "MSWEA_MODEL_NAME", default_model)
     key_name = prompt("Enter your API key name (e.g., ANTHROPIC_API_KEY): ").strip()
     key_value = None
     if key_name:
-        key_value = prompt("Enter your API key value (e.g., sk-1234567890): ", default=os.getenv(key_name, "")).strip()
+        key_value = prompt(
+            "Enter your API key value (e.g., sk-1234567890): ",
+            default=os.getenv(key_name, ""),
+        ).strip()
         if key_value:
             set_key(global_config_file, key_name, key_value)
     if not key_value:

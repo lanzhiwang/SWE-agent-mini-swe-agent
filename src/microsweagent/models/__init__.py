@@ -18,7 +18,9 @@ class GlobalModelStats:
         self._lock = threading.Lock()
         self.cost_limit = float(os.getenv("MSWEA_GLOBAL_COST_LIMIT", "0"))
         self.call_limit = int(os.getenv("MSWEA_GLOBAL_CALL_LIMIT", "0"))
-        if (self.cost_limit > 0 or self.call_limit > 0) and not os.getenv("MICRO_SWE_AGENT_SILENT_STARTUP"):
+        if (self.cost_limit > 0 or self.call_limit > 0) and not os.getenv(
+            "MICRO_SWE_AGENT_SILENT_STARTUP"
+        ):
             print(f"Global cost/call limit: ${self.cost_limit:.4f} / {self.call_limit}")
 
     def add(self, cost: float) -> None:
@@ -27,7 +29,9 @@ class GlobalModelStats:
             self._cost += cost
             self._n_calls += 1
         if 0 < self.cost_limit < self._cost or 0 < self.call_limit < self._n_calls + 1:
-            raise RuntimeError(f"Global cost/call limit exceeded: ${self._cost:.4f} / {self._n_calls + 1}")
+            raise RuntimeError(
+                f"Global cost/call limit exceeded: ${self._cost:.4f} / {self._n_calls + 1}"
+            )
 
     @property
     def cost(self) -> float:
@@ -57,7 +61,9 @@ def get_model(input_model_name: str | None = None, config: dict | None = None) -
     return get_model_class(resolved_model_name)(**config)
 
 
-def get_model_name(input_model_name: str | None = None, config: dict | None = None) -> str:
+def get_model_name(
+    input_model_name: str | None = None, config: dict | None = None
+) -> str:
     """Get a model name from any kind of user input or settings."""
     if config is None:
         config = {}
@@ -67,7 +73,9 @@ def get_model_name(input_model_name: str | None = None, config: dict | None = No
         return from_env
     if from_config := config.get("model_name"):
         return from_config
-    raise ValueError("No default model set. Please run `micro-extra config setup` to set one.")
+    raise ValueError(
+        "No default model set. Please run `micro-extra config setup` to set one."
+    )
 
 
 def get_model_class(model_name: str) -> type:

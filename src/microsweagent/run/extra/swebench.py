@@ -47,7 +47,13 @@ _OUTPUT_FILE_LOCK = threading.Lock()
 class ProgressTrackingAgent(DefaultAgent):
     """Simple wrapper around DefaultAgent that provides progress updates."""
 
-    def __init__(self, *args, progress_manager: RunBatchProgressManager, instance_id: str = "", **kwargs):
+    def __init__(
+        self,
+        *args,
+        progress_manager: RunBatchProgressManager,
+        instance_id: str = "",
+        **kwargs,
+    ):
         super().__init__(*args, **kwargs)
         self.progress_manager: RunBatchProgressManager = progress_manager
         self.instance_id = instance_id
@@ -55,7 +61,8 @@ class ProgressTrackingAgent(DefaultAgent):
     def step(self) -> dict:
         """Override step to provide progress updates."""
         self.progress_manager.update_instance_status(
-            self.instance_id, f"Step {self.model.n_calls + 1:3d} (${self.model.cost:.2f})"
+            self.instance_id,
+            f"Step {self.model.n_calls + 1:3d} (${self.model.cost:.2f})",
         )
         return super().step()
 
@@ -71,7 +78,9 @@ def get_swebench_docker_image_name(instance: dict) -> str:
     return image_name
 
 
-def update_preds_file(output_path: Path, instance_id: str, model_name: str, result: str):
+def update_preds_file(
+    output_path: Path, instance_id: str, model_name: str, result: str
+):
     """Update the output JSON file with results from a single instance."""
     with _OUTPUT_FILE_LOCK:
         output_data = {}
@@ -122,7 +131,9 @@ def process_instance(
     extra_info = None
 
     try:
-        env = DockerEnvironment(**(config.get("environment", {}) | {"image": image_name}))
+        env = DockerEnvironment(
+            **(config.get("environment", {}) | {"image": image_name})
+        )
         agent = ProgressTrackingAgent(
             model,
             env,
@@ -144,12 +155,18 @@ def process_instance(
             extra_info=extra_info,
             instance_id=instance_id,
         )
-        update_preds_file(output_dir / "preds.json", instance_id, model.config.model_name, result)
+        update_preds_file(
+            output_dir / "preds.json", instance_id, model.config.model_name, result
+        )
         progress_manager.on_instance_end(instance_id, exit_status)
 
 
 def filter_instances(
-    instances: list[dict], *, filter_spec: str, slice_spec: str = "", shuffle: bool = False
+    instances: list[dict],
+    *,
+    filter_spec: str,
+    slice_spec: str = "",
+    shuffle: bool = False,
 ) -> list[dict]:
     """Filter and slice a list of SWEBench instances."""
     if shuffle:
@@ -157,7 +174,11 @@ def filter_instances(
         random.seed(42)
         random.shuffle(instances)
     before_filter = len(instances)
-    instances = [instance for instance in instances if re.match(filter_spec, instance["instance_id"])]
+    instances = [
+        instance
+        for instance in instances
+        if re.match(filter_spec, instance["instance_id"])
+    ]
     if (after_filter := len(instances)) != before_filter:
         print(f"Instance filter: {before_filter} -> {after_filter} instances")
     if slice_spec:
@@ -170,17 +191,30 @@ def filter_instances(
 
 @app.command()
 def main(
-    subset: str = typer.Option("lite", "--subset", help="SWEBench subset to use or path to a dataset"),
+    subset: str = typer.Option(
+        "lite", "--subset", help="SWEBench subset to use or path to a dataset"
+    ),
     split: str = typer.Option("dev", "--split", help="Dataset split"),
-    slice_spec: str = typer.Option("", "--slice", help="Slice specification (e.g., '0:5' for first 5 instances)"),
-    filter_spec: str = typer.Option("", "--filter", help="Filter instance IDs by regex"),
+    slice_spec: str = typer.Option(
+        "", "--slice", help="Slice specification (e.g., '0:5' for first 5 instances)"
+    ),
+    filter_spec: str = typer.Option(
+        "", "--filter", help="Filter instance IDs by regex"
+    ),
     shuffle: bool = typer.Option(False, "--shuffle", help="Shuffle instances"),
     output: str = typer.Option("", "-o", "--output", help="Output directory"),
-    workers: int = typer.Option(1, "-w", "--workers", help="Number of worker threads for parallel processing"),
+    workers: int = typer.Option(
+        1, "-w", "--workers", help="Number of worker threads for parallel processing"
+    ),
     model: str | None = typer.Option(None, "-m", "--model", help="Model to use"),
-    redo_existing: bool = typer.Option(False, "--redo-existing", help="Redo existing instances"),
+    redo_existing: bool = typer.Option(
+        False, "--redo-existing", help="Redo existing instances"
+    ),
     config: Path = typer.Option(
-        builtin_config_dir / "extra" / "swebench.yaml", "-c", "--config", help="Path to a config file"
+        builtin_config_dir / "extra" / "swebench.yaml",
+        "-c",
+        "--config",
+        help="Path to a config file",
     ),
 ) -> None:
     """Run micro-SWE-agent on SWEBench instances"""
@@ -188,18 +222,28 @@ def main(
     print(f"Loading dataset {dataset_path}, split {split}...")
     instances = list(load_dataset(dataset_path, split=split))
 
-    instances = filter_instances(instances, filter_spec=filter_spec, slice_spec=slice_spec, shuffle=shuffle)
+    instances = filter_instances(
+        instances, filter_spec=filter_spec, slice_spec=slice_spec, shuffle=shuffle
+    )
     output_path = Path(output)
     if not redo_existing and (output_path / "preds.json").exists():
-        existing_instances = list(json.loads((output_path / "preds.json").read_text()).keys())
+        existing_instances = list(
+            json.loads((output_path / "preds.json").read_text()).keys()
+        )
         print(f"Skipping {len(existing_instances)} existing instances")
-        instances = [instance for instance in instances if instance["instance_id"] not in existing_instances]
+        instances = [
+            instance
+            for instance in instances
+            if instance["instance_id"] not in existing_instances
+        ]
 
     output_path.mkdir(parents=True, exist_ok=True)
     print(f"Running on {len(instances)} instances...")
     print(f"Results will be saved to {output_path}")
 
-    progress_manager = RunBatchProgressManager(len(instances), output_path / f"exit_statuses_{time.time()}.yaml")
+    progress_manager = RunBatchProgressManager(
+        len(instances), output_path / f"exit_statuses_{time.time()}.yaml"
+    )
 
     def process_futures(futures: dict[concurrent.futures.Future, str]):
         for future in concurrent.futures.as_completed(futures):
@@ -216,15 +260,22 @@ def main(
     with Live(progress_manager.render_group, refresh_per_second=4):
         with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as executor:
             futures = {
-                executor.submit(process_instance, instance, output_path, model, config, progress_manager): instance[
-                    "instance_id"
-                ]
+                executor.submit(
+                    process_instance,
+                    instance,
+                    output_path,
+                    model,
+                    config,
+                    progress_manager,
+                ): instance["instance_id"]
                 for instance in instances
             }
             try:
                 process_futures(futures)
             except KeyboardInterrupt:
-                print("Cancelling all pending jobs. Press ^C again to exit immediately.")
+                print(
+                    "Cancelling all pending jobs. Press ^C again to exit immediately."
+                )
                 for future in futures:
                     if not future.running() and not future.done():
                         future.cancel()

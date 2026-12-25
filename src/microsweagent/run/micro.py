@@ -32,13 +32,23 @@ from microsweagent.models import get_model
 from microsweagent.run.extra.config import configure_if_first_time
 from microsweagent.run.utils.save import save_traj
 
-DEFAULT_CONFIG = Path(os.getenv("MSWEA_LOCAL_CONFIG_PATH", builtin_config_dir / "local.yaml"))
+DEFAULT_CONFIG = Path(
+    os.getenv("MSWEA_LOCAL_CONFIG_PATH", builtin_config_dir / "local.yaml")
+)
 console = Console(highlight=False)
 app = typer.Typer(rich_markup_mode="rich")
-prompt_session = PromptSession(history=FileHistory(global_config_dir / "micro_task_history.txt"))
+prompt_session = PromptSession(
+    history=FileHistory(global_config_dir / "micro_task_history.txt")
+)
 
 
-def run_interactive(model: Model, env: Environment, agent_config: dict, task: str, output: Path | None = None) -> Any:
+def run_interactive(
+    model: Model,
+    env: Environment,
+    agent_config: dict,
+    task: str,
+    output: Path | None = None,
+) -> Any:
     agent = InteractiveAgent(
         model,
         env,
@@ -56,7 +66,13 @@ def run_interactive(model: Model, env: Environment, agent_config: dict, task: st
     return agent
 
 
-def run_textual(model: Model, env: Environment, agent_config: dict, task: str, output: Path | None = None) -> Any:
+def run_textual(
+    model: Model,
+    env: Environment,
+    agent_config: dict,
+    task: str,
+    output: Path | None = None,
+) -> Any:
     agent_app = AgentApp(
         model,
         env,
@@ -68,22 +84,35 @@ def run_textual(model: Model, env: Environment, agent_config: dict, task: str, o
     except KeyboardInterrupt:
         typer.echo("\nKeyboardInterrupt -- goodbye")
     finally:
-        save_traj(agent_app.agent, Path("traj.json"), exit_status=agent_app.exit_status, result=agent_app.result)
+        save_traj(
+            agent_app.agent,
+            Path("traj.json"),
+            exit_status=agent_app.exit_status,
+            result=agent_app.result,
+        )
 
 
 @app.command(help=__doc__)
 def main(
-    visual: bool = typer.Option(False, "-v", "--visual", help="Use visual (pager-style) UI (Textual)"),
+    visual: bool = typer.Option(
+        False, "-v", "--visual", help="Use visual (pager-style) UI (Textual)"
+    ),
     model_name: str | None = typer.Option(
         None,
         "-m",
         "--model",
         help="Model to use",
     ),
-    task: str | None = typer.Option(None, "-t", "--task", help="Task/problem statement", show_default=False),
+    task: str | None = typer.Option(
+        None, "-t", "--task", help="Task/problem statement", show_default=False
+    ),
     yolo: bool = typer.Option(False, "-y", "--yolo", help="Run without confirmation"),
-    cost_limit: float | None = typer.Option(None, "-l", "--cost-limit", help="Cost limit. Set to 0 to disable."),
-    config_spec: Path = typer.Option(DEFAULT_CONFIG, "-c", "--config", help="Path to config file"),
+    cost_limit: float | None = typer.Option(
+        None, "-l", "--cost-limit", help="Cost limit. Set to 0 to disable."
+    ),
+    config_spec: Path = typer.Option(
+        DEFAULT_CONFIG, "-c", "--config", help="Path to config file"
+    ),
     output: Path | None = typer.Option(None, "-o", "--output", help="Output file"),
 ) -> Any:
     configure_if_first_time()

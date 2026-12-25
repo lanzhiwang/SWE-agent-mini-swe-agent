@@ -21,7 +21,9 @@ class SwerexDockerEnvironment:
     def __init__(self, **kwargs):
         """This class executes bash commands in a Docker container using SWE-ReX for sandboxing."""
         self.config = SwerexDockerEnvironmentConfig(**kwargs)
-        self.deployment = DockerDeployment(image=self.config.image, **self.config.deployment_extra_kwargs)
+        self.deployment = DockerDeployment(
+            image=self.config.image, **self.config.deployment_extra_kwargs
+        )
         asyncio.run(self.deployment.start())
 
     def execute(self, command: str, cwd: str = "") -> dict[str, Any]:
@@ -29,7 +31,11 @@ class SwerexDockerEnvironment:
         output = asyncio.run(
             self.deployment.runtime.execute(
                 RexCommand(
-                    command=command, shell=True, check=False, cwd=cwd or self.config.cwd, timeout=self.config.timeout
+                    command=command,
+                    shell=True,
+                    check=False,
+                    cwd=cwd or self.config.cwd,
+                    timeout=self.config.timeout,
                 )
             )
         )

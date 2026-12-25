@@ -32,7 +32,11 @@ def test_configure_if_first_time_called():
         mock_config_path = Mock()
         mock_config_path.read_text.return_value = ""
         mock_get_config_path.return_value = mock_config_path
-        mock_yaml_load.return_value = {"agent": {"system_template": "test"}, "env": {}, "model": {}}
+        mock_yaml_load.return_value = {
+            "agent": {"system_template": "test"},
+            "env": {},
+            "model": {},
+        }
         mock_run_interactive.return_value = Mock()
 
         # Call main function
@@ -67,7 +71,11 @@ def test_micro_command_calls_run_interactive():
         mock_config_path = Mock()
         mock_config_path.read_text.return_value = ""
         mock_get_config_path.return_value = mock_config_path
-        mock_yaml_load.return_value = {"agent": {"system_template": "test"}, "env": {}, "model": {}}
+        mock_yaml_load.return_value = {
+            "agent": {"system_template": "test"},
+            "env": {},
+            "model": {},
+        }
         mock_run_interactive.return_value = Mock()
 
         # Call main function with task provided (so prompt is not called)
@@ -106,7 +114,11 @@ def test_micro_v_command_calls_run_textual():
         mock_config_path = Mock()
         mock_config_path.read_text.return_value = ""
         mock_get_config_path.return_value = mock_config_path
-        mock_yaml_load.return_value = {"agent": {"system_template": "test"}, "env": {}, "model": {}}
+        mock_yaml_load.return_value = {
+            "agent": {"system_template": "test"},
+            "env": {},
+            "model": {},
+        }
         mock_run_textual.return_value = Mock()
 
         # Call main function with visual=True and task provided
@@ -147,7 +159,11 @@ def test_micro_calls_prompt_when_no_task_provided():
         mock_config_path = Mock()
         mock_config_path.read_text.return_value = ""
         mock_get_config_path.return_value = mock_config_path
-        mock_yaml_load.return_value = {"agent": {"system_template": "test"}, "env": {}, "model": {}}
+        mock_yaml_load.return_value = {
+            "agent": {"system_template": "test"},
+            "env": {},
+            "model": {},
+        }
         mock_run_interactive.return_value = Mock()
 
         # Call main function without task
@@ -189,7 +205,11 @@ def test_micro_v_calls_prompt_when_no_task_provided():
         mock_config_path = Mock()
         mock_config_path.read_text.return_value = ""
         mock_get_config_path.return_value = mock_config_path
-        mock_yaml_load.return_value = {"agent": {"system_template": "test"}, "env": {}, "model": {}}
+        mock_yaml_load.return_value = {
+            "agent": {"system_template": "test"},
+            "env": {},
+            "model": {},
+        }
         mock_run_textual.return_value = Mock()
 
         # Call main function with visual=True but no task
@@ -271,7 +291,11 @@ def test_yolo_mode_sets_correct_agent_config():
         mock_config_path = Mock()
         mock_config_path.read_text.return_value = ""
         mock_get_config_path.return_value = mock_config_path
-        mock_yaml_load.return_value = {"agent": {"system_template": "test"}, "env": {}, "model": {}}
+        mock_yaml_load.return_value = {
+            "agent": {"system_template": "test"},
+            "env": {},
+            "model": {},
+        }
         mock_run_interactive.return_value = Mock()
 
         # Call main function with yolo=True
@@ -309,7 +333,11 @@ def test_confirm_mode_sets_correct_agent_config():
         mock_config_path = Mock()
         mock_config_path.read_text.return_value = ""
         mock_get_config_path.return_value = mock_config_path
-        mock_yaml_load.return_value = {"agent": {"system_template": "test"}, "env": {}, "model": {}}
+        mock_yaml_load.return_value = {
+            "agent": {"system_template": "test"},
+            "env": {},
+            "model": {},
+        }
         mock_run_interactive.return_value = Mock()
 
         # Call main function with yolo=False (default)
