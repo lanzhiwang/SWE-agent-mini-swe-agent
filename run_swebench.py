@@ -28,7 +28,9 @@ def get_image_name(instance: dict) -> str:
     return image_name
 
 
-def update_output_file(output_path: Path, instance_id: str, agent_config: AgentConfig, result: str):
+def update_output_file(
+    output_path: Path, instance_id: str, agent_config: AgentConfig, result: str
+):
     """Update the output JSON file with results from a single instance."""
     output_data = {}
     if output_path.exists():
@@ -43,7 +45,9 @@ def update_output_file(output_path: Path, instance_id: str, agent_config: AgentC
     output_path.write_text(json.dumps(output_data, indent=2))
 
 
-def process_instance(instance: dict, agent_config: AgentConfig, output_path: Path) -> dict:
+def process_instance(
+    instance: dict, agent_config: AgentConfig, output_path: Path
+) -> dict:
     """Process a single SWEBench instance."""
     instance_id = instance["instance_id"]
     problem_statement = instance["problem_statement"]
@@ -74,7 +78,9 @@ def process_instance(instance: dict, agent_config: AgentConfig, output_path: Pat
     }
 
 
-def process_instances(agent_config: AgentConfig, instances: list[dict], output_path: Path):
+def process_instances(
+    agent_config: AgentConfig, instances: list[dict], output_path: Path
+):
     """Process a list of SWEBench instances."""
     results = []
     running_cost = 0.0
@@ -93,21 +99,33 @@ def process_instances(agent_config: AgentConfig, instances: list[dict], output_p
         running_cost += result["cost"]
 
         # Print summary after each instance
-        print(f"\nRunning total - Instances: {i + 1}/{len(instances)}, Cost: ${running_cost:.4f}")
+        print(
+            f"\nRunning total - Instances: {i + 1}/{len(instances)}, Cost: ${running_cost:.4f}"
+        )
 
 
 def parse_args():
     """Parse command line arguments."""
-    parser = argparse.ArgumentParser(description="Run nano-SWE-agent on SWEBench instances")
+    parser = argparse.ArgumentParser(
+        description="Run nano-SWE-agent on SWEBench instances"
+    )
     parser.add_argument(
         "--subset",
         choices=["lite", "verified", "full", "multimodal", "multilingual"],
         default="lite",
         help="SWEBench subset to use",
     )
-    parser.add_argument("--split", choices=["dev", "test"], default="dev", help="Dataset split")
-    parser.add_argument("--slice", default="", help="Slice specification (e.g., '0:5' for first 5 instances)")
-    parser.add_argument("-o", "--output", default="results.json", help="Output JSON file path")
+    parser.add_argument(
+        "--split", choices=["dev", "test"], default="dev", help="Dataset split"
+    )
+    parser.add_argument(
+        "--slice",
+        default="",
+        help="Slice specification (e.g., '0:5' for first 5 instances)",
+    )
+    parser.add_argument(
+        "-o", "--output", default="results.json", help="Output JSON file path"
+    )
 
     return parser.parse_args()
 
@@ -126,7 +144,9 @@ def main():
         instances = instances[slice(*values)]
 
     # Load agent configuration
-    config = yaml.safe_load((Path(__file__).parent / "config" / "github_issue.yaml").read_text())
+    config = yaml.safe_load(
+        (Path(__file__).parent / "config" / "github_issue.yaml").read_text()
+    )
     agent_config = AgentConfig(**config)
 
     output_path = Path(args.output)

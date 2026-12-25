@@ -11,7 +11,9 @@ from agent import Agent, AgentConfig, DockerEnvironment
 def fetch_github_issue(issue_url: str) -> str:
     """Fetch GitHub issue text from the URL."""
     # Convert GitHub issue URL to API URL
-    api_url = issue_url.replace("github.com", "api.github.com/repos").replace("/issues/", "/issues/")
+    api_url = issue_url.replace("github.com", "api.github.com/repos").replace(
+        "/issues/", "/issues/"
+    )
 
     response = requests.get(api_url)
     issue_data = response.json()
@@ -31,7 +33,9 @@ def main():
     repo_url = args.issue_url.split("/issues/")[0]
     problem_statement = fetch_github_issue(args.issue_url)
 
-    config = yaml.safe_load((Path(__file__).parent / "config" / "github_issue.yaml").read_text())
+    config = yaml.safe_load(
+        (Path(__file__).parent / "config" / "github_issue.yaml").read_text()
+    )
     agent_config = AgentConfig(**config)
 
     env = DockerEnvironment(config["image"])

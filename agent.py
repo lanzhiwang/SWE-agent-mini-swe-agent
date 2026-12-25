@@ -26,7 +26,9 @@ class Model:
         self.model_kwargs = model_kwargs
         self.cost = 0.0
 
-    @retry(stop=stop_after_attempt(5), wait=wait_exponential(multiplier=1, min=4, max=10))
+    @retry(
+        stop=stop_after_attempt(5), wait=wait_exponential(multiplier=1, min=4, max=10)
+    )
     def query(self, messages: list[dict[str, str]]) -> str:
         response: litellm.types.utils.ModelResponse = litellm.completion(  # type: ignore
             model=self.model_name, messages=messages, **self.model_kwargs
@@ -50,7 +52,9 @@ class DockerEnvironment:
     def execute(self, command: str, cwd: str = "/testbed") -> str:
         """Execute a command in the environment and return the raw output."""
         output = asyncio.run(
-            self.deployment.runtime.execute(RexCommand(command=command, shell=True, check=False, cwd=cwd))
+            self.deployment.runtime.execute(
+                RexCommand(command=command, shell=True, check=False, cwd=cwd)
+            )
         )
         return f"stdout: {output.stdout}\nstderr: {output.stderr}\nexit_code: {output.exit_code}"
 
@@ -80,7 +84,9 @@ class Agent:
     def __init__(self, config: AgentConfig, env: Environment, problem_statement: str):
         self.config = config
         self.problem_statement = problem_statement
-        instance_message = Template(config.instance_template).render(problem_statement=problem_statement)
+        instance_message = Template(config.instance_template).render(
+            problem_statement=problem_statement
+        )
         print(config.system_template)
         print(instance_message)
         self.history = [
@@ -126,7 +132,9 @@ class Agent:
             if action == "submit":
                 is_done = True
         else:
-            observation = "Please always provide exactly one action in triple backticks."
+            observation = (
+                "Please always provide exactly one action in triple backticks."
+            )
         self.history.append({"role": "user", "content": observation})
         print(observation)
         return is_done, message, observation
