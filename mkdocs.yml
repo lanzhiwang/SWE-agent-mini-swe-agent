@@ -56,39 +56,39 @@ markdown_extensions:
       emoji_generator: !!python/name:material.extensions.emoji.to_svg
 nav:
   - Getting Started:
-    - "Overview": index.md
-    - "Quick start": quickstart.md
-    - "Usage":
-      - "<code>micro</code>": usage/micro.md
-      - "<code>micro -v</code>": usage/micro_v.md
-      - "SWE-bench": usage/swebench.md
-      - "Inspector": usage/inspector.md
-    - "Advanced":
-      - "Configuration": advanced/configuration.md
-      - "Cookbook": advanced/cookbook.md
-    - "FAQ": faq.md
-    - "Contributing": contributing.md
+      - "Overview": index.md
+      - "Quick start": quickstart.md
+      - "Usage":
+          - "<code>micro</code>": usage/micro.md
+          - "<code>micro -v</code>": usage/micro_v.md
+          - "SWE-bench": usage/swebench.md
+          - "Inspector": usage/inspector.md
+      - "Advanced":
+          - "Configuration": advanced/configuration.md
+          - "Cookbook": advanced/cookbook.md
+      - "FAQ": faq.md
+      - "Contributing": contributing.md
   - API Reference:
-    - "reference/index.md"
-    - Agents:
-      - "DefaultAgent": "reference/agents/default.md"
-      - "InteractiveAgent": "reference/agents/interactive.md"
-      - "TextualAgent": "reference/agents/textual.md"
-    - Models:
-      - "LitellmModel": "reference/models/litellm.md"
-      - "AnthropicModel": "reference/models/anthropic.md"
-      - "DeterministicModel": "reference/models/test_models.md"
-      - "Model Utilities": "reference/models/utils.md"
-    - Environments:
-      - "LocalEnvironment": "reference/environments/local.md"
-      - "DockerEnvironment": "reference/environments/docker.md"
-      - "SwerexDockerEnvironment": "reference/environments/swerex_docker.md"
-    - Run Scripts:
-      - "Hello World": "reference/run/hello_world.md"
-      - "micro": "reference/run/micro.md"
-      - "GitHub Issue": "reference/run/github_issue.md"
-      - "SWE-bench (batch)": "reference/run/swebench.md"
-      - "SWE-bench (single)": "reference/run/swebench_single.md"
+      - "reference/index.md"
+      - Agents:
+          - "DefaultAgent": "reference/agents/default.md"
+          - "InteractiveAgent": "reference/agents/interactive.md"
+          - "TextualAgent": "reference/agents/textual.md"
+      - Models:
+          - "LitellmModel": "reference/models/litellm.md"
+          - "AnthropicModel": "reference/models/anthropic.md"
+          - "DeterministicModel": "reference/models/test_models.md"
+          - "Model Utilities": "reference/models/utils.md"
+      - Environments:
+          - "LocalEnvironment": "reference/environments/local.md"
+          - "DockerEnvironment": "reference/environments/docker.md"
+          - "SwerexDockerEnvironment": "reference/environments/swerex_docker.md"
+      - Run Scripts:
+          - "Hello World": "reference/run/hello_world.md"
+          - "micro": "reference/run/micro.md"
+          - "GitHub Issue": "reference/run/github_issue.md"
+          - "SWE-bench (batch)": "reference/run/swebench.md"
+          - "SWE-bench (single)": "reference/run/swebench_single.md"
 plugins:
   - glightbox
   - search

@@ -1,4 +1,6 @@
+# GitHub Issue Agent 配置: 用于在容器仓库中分析、修改并测试代码.
 agent:
+  # 系统提示词规定模型只能返回一个 bash 动作, 避免一次响应包含多个无法区分的动作.
   system_template: |
     You are a helpful assistant that can interact with a computer.
 
@@ -17,6 +19,8 @@ agent:
     Failure to follow these rules will cause your response to be rejected.
     To finish, issue the following command: `echo MICRO_SWE_AGENT_FINAL_OUTPUT`
     without any other command.
+  # instance_template 将 GitHub Issue 文本嵌入任务提示词, {{task}} 是动态变量.
+  # 这样同一套系统提示词可以复用于不同 Issue.
   instance_template: |
     Please solve this issue: {{task}}
 
@@ -90,6 +94,8 @@ agent:
     ```bash
     anything
     ```
+  # action_observation_template 将容器命令的退出码和输出包装成下一轮观察消息.
+  # output.output 超过 10000 字符时只保留首尾, 避免消耗过多上下文.
   action_observation_template: |
     <returncode>{{output.returncode}}</returncode>
     {% if output.output | length < 10000 -%}
@@ -115,6 +121,8 @@ agent:
     {{ output.output[-5000:] }}
     </output_tail>
     {%- endif -%}
+  # format_error_template 用于提醒模型严格返回一个可执行动作.
+  # 严格格式便于 Agent 可靠解析命令.
   format_error_template: |
     Please always provide EXACTLY ONE action in triple backticks, found {{actions|length}} actions.
     If you want to end the task, please issue the following command: `echo MICRO_SWE_AGENT_FINAL_OUTPUT`
@@ -128,10 +136,12 @@ agent:
     <action>
     ```
     </response_example>
+  # Issue 修复通常需要多轮命令, 因此这里不限制步骤和费用, 由外部全局限制控制.
   step_limit: 0.
   cost_limit: 0.
-
+# GitHub Issue 使用的 Docker 环境.
 environment:
+  # image 是默认 Python 3.11 镜像, 适合运行多数 Python 仓库命令.
   image: "python:3.11"
   cwd: "/testbed"
   env:
@@ -140,7 +150,9 @@ environment:
     LESS: -R
     PIP_PROGRESS_BAR: 'off'
     TQDM_DISABLE: '1'
+# 模型调用参数.
 model:
+  # temperature=0 让 Issue 修复过程更稳定, drop_params 允许 LiteLLM 丢弃不支持的参数.
   model_kwargs:
     temperature: 0.0
     drop_params: true

@@ -1,6 +1,62 @@
-# LM interfaces
+# 模型接口
 
-* `litellm_model.py` - Wrapper for [Litellm](https://github.com/BerriAI/litellm) models
-   (should support most of all models).
-* `anthropic.py` - Anthropic models have some special needs, so we have a separate interface for them.
-* `test_models.py` - Deterministic models that can be used for internal testing
+`models` 目录负责封装大语言模型的调用方式, 并向上层 Agent 提供统一的模型接口.
+
+不同模型服务的请求格式、费用统计、重试策略和缓存配置可能不同, 因此这里通过不同的模型类进行适配.
+
+## 文件说明
+
+* `litellm_model.py` - 基于 LiteLLM 的通用模型封装.
+
+  LiteLLM 提供统一的 completion 调用入口, 因此该实现可以支持多个模型服务和模型名称.
+
+* `anthropic.py` - Anthropic 模型的专用封装.
+
+  Anthropic 的提示词缓存需要显式设置缓存控制标记, 并且并行 Agent 可能需要轮换 API key,
+  所以在通用 LiteLLM 封装之上增加了这些处理.
+
+* `__init__.py` - 模型选择、全局调用次数和费用统计.
+
+  它根据模型名称、配置和环境变量选择具体的模型类, 并提供全局预算限制.
+
+* `test_models.py` - 用于内部测试的确定性模型.
+
+  它不访问真实模型服务, 而是按预设顺序返回文本, 适合测试 Agent 的控制流程.
+
+* `utils/cache_control.py` - 为消息添加或清除提示词缓存控制标记.
+
+  例如, 可以把最近的用户消息标记为 ephemeral 缓存断点.
+
+* `utils/key_per_thread.py` - 根据当前线程轮换 API key.
+
+  这样多个并行线程可以分散使用不同 key, 减少缓存断点或配额之间的相互影响.
+
+## 统一调用结果
+
+模型的 `query()` 方法通常返回类似下面的字典:
+
+```python
+{"content": "模型生成的文本"}
+```
+
+`content` 是 Agent 需要继续解析或显示的模型回答. 模型对象还会保存:
+
+- `cost`: 当前模型对象累计的调用费用;
+
+- `n_calls`: 当前模型对象成功调用模型的次数;
+
+- `config`: 模型名称和额外请求参数.
+
+## 配置优先级
+
+模型选择通常遵循以下优先级:
+
+1. 代码中显式传入的模型名称;
+
+2. `MSWEA_MODEL_NAME` 环境变量;
+
+3. 配置字典中的 `model_name`;
+
+4. 如果都没有, 抛出配置错误.
+
+API key 可以通过 `MSWEA_MODEL_API_KEY` 环境变量注入. 这样做的目的, 是避免把密钥硬编码到代码或配置文件中, 也方便在不同环境中切换认证信息.

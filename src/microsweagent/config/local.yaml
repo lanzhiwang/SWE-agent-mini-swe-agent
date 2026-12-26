@@ -1,4 +1,6 @@
+# 本地交互 Agent 配置: 用于 micro 和 micro -v 命令.
 agent:
+  # 系统提示词规定模型的任务格式和最终提交命令.
   system_template: |
     You are a helpful assistant that can interact with a computer.
 
@@ -17,6 +19,8 @@ agent:
     Failure to follow these rules will cause your response to be rejected.
     To finish, issue the following command: `echo MICRO_SWE_AGENT_FINAL_OUTPUT`
     without any other command.
+  # instance_template 将用户任务放入本地交互 Agent 的初始消息.
+  # {{task}} 会在运行时替换为命令行参数或多行输入内容.
   instance_template: |
     Please solve this issue: {{task}}
 
@@ -100,6 +104,8 @@ agent:
     ```bash
     anything
     ```
+  # action_observation_template 负责把本地命令结果反馈给模型.
+  # 小输出完整保留, 过长输出只保留首尾并提醒模型缩小查询范围.
   action_observation_template: |
     <returncode>{{output.returncode}}</returncode>
     {% if output.output | length < 10000 -%}
@@ -125,6 +131,8 @@ agent:
     {{ output.output[-5000:] }}
     </output_tail>
     {%- endif -%}
+  # format_error_template 处理模型返回多个或零个 bash 代码块的情况.
+  # 错误提示会加入对话历史, 允许模型自行修正.
   format_error_template: |
     Please always provide EXACTLY ONE action in triple backticks, found {{actions|length}} actions.
     If you want to end the task, please issue the following command: `echo MICRO_SWE_AGENT_FINAL_OUTPUT`
@@ -138,17 +146,23 @@ agent:
     <action>
     ```
     </response_example>
+  # 本地交互默认不限制步骤, 但限制单个 Agent 的费用为 3 美元.
   step_limit: 0.
+  # mode=confirm 时, 模型动作会在未匹配白名单时请求用户确认.
   cost_limit: 3.
   mode: confirm
+# 本地环境配置: 这些变量会合并到 subprocess 的环境中.
 environment:
+  # 关闭交互式分页, 避免 Agent 命令等待人工输入.
   env:
     PAGER: cat
     MANPAGER: cat
     LESS: -R
     PIP_PROGRESS_BAR: 'off'
     TQDM_DISABLE: '1'
+# 本地交互模型配置.
 model:
+  # 低 temperature 让多轮交互更稳定; drop_params 兼容不同 provider 的参数集合.
   model_kwargs:
     temperature: 0.0
     drop_params: true

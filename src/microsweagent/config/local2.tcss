@@ -1,23 +1,33 @@
+/*
+ * Textual 本地交互界面的样式配置.
+ * 通过 CSS 集中管理布局和颜色, 可以在不修改 Python UI 逻辑的情况下调整界面.
+ */
+
+/* 屏幕使用一列网格: 主体区域、间隔行和底部区域.  */
 Screen {
     layout: grid;
     grid-size: 1;
     grid-rows: 1fr 8 1fr;
 }
 
+/* 主容器占满可用高度, 并给内容留出内边距.  */
 #main {
     height: 100%;
     padding: 1;
 }
 
+/* Footer 固定在底部并居中显示快捷键.  */
 Footer {
     dock: bottom;
     content-align: center middle;
 }
 
+/* 消息区域高度随内容自动增长, 避免长消息被固定高度裁剪.  */
 #content {
     height: auto;
 }
 
+/* 每条消息使用独立卡片显示, 便于区分模型和用户消息.  */
 .message-container {
     margin: 1;
     padding: 1;
@@ -26,6 +36,7 @@ Footer {
     width: 100%;
 }
 
+/* 消息角色标题使用主题主色和粗体.  */
 .message-header {
     text-align: left;
     color: $primary;
@@ -33,15 +44,18 @@ Footer {
     text-style: bold;
 }
 
+/* 消息正文与标题之间保留间距, 并设置水平内边距.  */
 .message-content {
     margin-top: 1;
     padding: 0 1;
 }
 
+/* Agent 运行时将 Header 标记为 running, 用错误色突出显示当前活动状态.  */
 Header.running {
     background: $error;
 }
 
+/* 以下规则保留给其他确认弹窗布局, 便于不同 UI 组件复用相同主题.  */
 .confirmation-modal {
     layout: vertical;
     background: $surface;
@@ -99,6 +113,7 @@ Header.running {
     margin-top: 1;
 }
 
+/* 当前 ConfirmationPromptContainer 使用的确认提示样式.  */
 .confirmation-prompt {
     background: $boost;
     border: heavy $warning;
@@ -108,11 +123,13 @@ Header.running {
     color: $warning;
 }
 
+/* 获得焦点时使用 accent 色, 让用户知道键盘操作作用于确认区.  */
 .confirmation-prompt:focus {
     border: heavy $accent;
     background: $panel;
 }
 
+/* 拒绝动作时才显示文本输入框和帮助信息.  */
 #rejection-input {
     display: none;
     margin: 1;

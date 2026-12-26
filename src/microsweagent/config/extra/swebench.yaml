@@ -1,4 +1,6 @@
+# SWE-bench Agent 配置: 用于批量评测代码修复任务.
 agent:
+  # 系统提示词规定模型每轮只能发出一个 bash 命令, 便于批处理稳定执行.
   system_template: |
     You are a helpful assistant that can interact multiple times with a computer shell to solve programming tasks.
     Your response must contain exactly ONE bash code block with ONE command (or commands connected with && or ||).
@@ -15,6 +17,8 @@ agent:
     </format_example>
 
     Failure to follow these rules will cause your response to be rejected.
+  # instance_template 包含 SWE-bench 任务、工作目录和修改边界等规则.
+  # {{task}} 会被替换为当前实例的 problem_statement.
   instance_template: |
     <pr_description>
     Consider the following PR description:
@@ -169,6 +173,8 @@ agent:
     This command will submit your changes.
     You cannot continue working on this task after submitting.
     </instructions>
+  # action_observation_template 将 SWE-bench 容器命令结果反馈给模型.
+  # 截断长输出可以避免单个测试日志占满模型上下文.
   action_observation_template: |
     <returncode>{{output.returncode}}</returncode>
     {% if output.output | length < 10000 -%}
@@ -194,6 +200,8 @@ agent:
     {{ output.output[-5000:] }}
     </output_tail>
     {%- endif -%}
+  # format_error_template 约束批量评测中的模型输出格式.
+  # 输出格式稳定后, 自动化 worker 才能安全执行动作.
   format_error_template: |
     Please always provide EXACTLY ONE action in triple backticks, found {{actions|length}} actions.
 
@@ -209,11 +217,14 @@ agent:
 
     If you have completed your assignment, please consult the first message about how to
     submit your solution (you will not be able to continue working on this task after that).
+  # 批量评测不限制步骤数, 但每个实例默认限制模型费用为 3 美元.
   step_limit: 0.
   cost_limit: 3.
-
+# SWE-bench 容器环境配置.
 environment:
+  # Agent 代码仓库统一放在 /testbed, 提示词和执行命令都以此路径为基准.
   cwd: "/testbed"
+  # 单条容器命令最多运行 60 秒, 避免测试或交互命令无限阻塞.
   timeout: 60
   env:
     PAGER: cat
@@ -221,8 +232,10 @@ environment:
     LESS: -R
     PIP_PROGRESS_BAR: 'off'
     TQDM_DISABLE: '1'
-
+# SWE-bench 模型配置.
 model:
+  # 批量评测的默认模型名; 命令行 --model 可以覆盖该默认值.
+  # 使用统一默认值有助于保证不同实例之间的结果具有可比性.
   model_name: "claude-sonnet-4-20250514"
   model_kwargs:
     temperature: 0.0

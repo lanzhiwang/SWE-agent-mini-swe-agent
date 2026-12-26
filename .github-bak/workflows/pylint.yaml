@@ -1,8 +1,6 @@
 name: Pylint
-
 env:
   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
 on:
   push:
     branches:
@@ -26,7 +24,6 @@ on:
       - '.github/workflows/build-docs.yaml'
       - '.github/workflows/release.yaml'
       - '.github/workflows/pytest.yaml'
-
 jobs:
   pylint:
     runs-on: ubuntu-latest
@@ -41,10 +38,10 @@ jobs:
           python-version: '3.11'
       - name: Install dependencies
         run: |
-            pip install -e '.[full]'
-            pip install pylint
+          pip install -e '.[full]'
+          pip install pylint
       - name: Run pylint (fail only on errors)
-        run: |
+        run: |-
           # Run pylint with errors-only flag to only fail on real errors (E and F level)
           # This will show all messages but only exit with error code for errors, not warnings/advice
           pylint microsweagent/ --errors-only

@@ -1,182 +1,358 @@
+# pyproject.toml 是 Python 项目的统一配置文件.
+# 它同时描述项目如何构建、项目元数据、依赖、命令行入口、打包规则以及开发工具配置.
+# 使用这个文件集中管理配置, 可以让 pip、构建工具、Ruff 和 pytest 使用同一份项目定义,
+# 避免把配置分散在 setup.py、setup.cfg、tox.ini 等多个文件中.
+
 [build-system]
+# requires 指定构建当前项目所需要的工具.
+# setuptools 是 Python 生态中常用的构建后端, 能够根据 pyproject.toml 生成 wheel 和源码包.
+# 这里不把运行时依赖放进来, 是因为构建工具和项目运行依赖属于不同阶段.
 requires = ["setuptools"]
+
+# build-backend 指定由哪个 Python 对象实际执行构建操作.
+# setuptools.build_meta 是 setuptools 提供的标准 PEP 517 构建后端.
+# 采用标准后端后, pip 等工具可以通过统一接口构建项目, 而不需要直接执行 setup.py.
 build-backend = "setuptools.build_meta"
 
 
 [project]
+# name 是发布到 Python 包索引时使用的项目名称.
+# 这个名称用于 pip install、依赖声明和发行包识别; 它可以包含连字符.
 name = "micro-swe-agent"
+
+# version 使用 dynamic 表示版本号不在这里写死, 而是从后面的动态配置中读取.
+# 这样可以让源码中的版本号成为单一事实来源, 避免发布版本与代码版本不一致.
 dynamic = ["version"]
+
+# description 是项目的一句话简介, 通常会显示在包索引、依赖工具或项目元数据中.
 description = "Nano SWE Agent - A simple AI software engineering agent"
+
+# readme 指向项目说明文档, 打包时会把 README.md 的内容作为项目长描述.
+# 这样用户在包索引页面可以看到完整的安装和使用说明, 而不需要重复维护一份介绍文本.
 readme = "README.md"
+
+# requires-python 限定项目支持的 Python 版本范围.
+# 这里要求 Python 3.11 或更高版本, 是因为项目代码或依赖可能使用了 3.11 的语言特性,
+# 同时也避免用户在不兼容的旧版本 Python 上安装后才遇到难以理解的运行错误.
 requires-python = ">=3.11"
+
+# license 指定项目许可证文件.
+# 使用文件引用可以让打包元数据与仓库中的 LICENSE.md 保持一致, 避免在配置中重复粘贴完整许可证文本.
 license = {file = "LICENSE.md"}
+
+# keywords 用于帮助用户在包索引或代码搜索平台中发现项目.
+# 这些关键词描述项目的主要主题: 自然语言处理、智能代理和代码工程.
 keywords = ["nlp", "agents", "code"]
+
+# authors 记录项目作者及其联系信息.
+# 使用数组是因为一个项目可以有多个作者; 每个作者使用表结构保存 name 和 email 字段.
 authors = [
     {name = "Kilian Lieret", email = "kilian.lieret@posteo.de" },
     {name = "Carlos E. Jimenez", email = "carlosej@princeton.edu" },
 ]
 
-# Classifiers help users find your project by categorizing it.
+# classifiers 是标准化的项目分类标签.
+# 包索引可以据此展示项目成熟度、操作系统、目标用户、许可证和支持的编程语言版本.
+# 相比在 description 中写自然语言, 分类器更便于工具进行筛选和统计.
 classifiers = [
-  # How mature is this project? Common values are
-  #   3 - Alpha, 4 - Beta, 5 - Production/Stable
+  # 项目成熟度: 3 表示 Alpha, 说明项目仍在早期开发阶段, 接口可能发生变化.
   "Development Status :: 3 - Alpha",
+
+  # 项目声明不限定特定操作系统, 表示理论上可在多个操作系统上运行.
   "Operating System :: OS Independent",
-  # Indicate who your project is intended for
+
+  # 项目的主要使用者是开发人员.
   "Intended Audience :: Developers",
-  # Pick your license as you wish
+
+  # 项目使用 MIT 许可证, 允许较宽松的使用、修改和再分发.
   "License :: OSI Approved :: MIT License",
+
+  # 项目明确支持 Python 3.11.
   "Programming Language :: Python :: 3.11",
+
+  # 表示项目只面向 Python 3, 不保证 Python 2 兼容.
   "Programming Language :: Python :: 3 :: Only",
 ]
 
+# dependencies 是安装项目运行所需的基础依赖.
+# 用户安装项目时, 这些包会自动安装; 它们不应包含仅用于测试、打包文档或开发检查的工具.
 dependencies = [
+    # 解析 YAML 配置文件, 例如 Agent 配置和项目配置.
     "pyyaml",
+
+    # 发送 HTTP 请求, 例如访问 GitHub API.
     "requests",
+
+    # 渲染 Agent 的 Jinja2 提示词模板.
     "jinja2",
+
+    # 通过统一接口调用不同的大语言模型服务.
     "litellm",
+
+    # 为可能失败的模型请求提供重试和指数退避能力.
     "tenacity",
+
+    # 提供终端富文本、颜色和格式化输出能力.
     "rich",
+
+    # 从 .env 文件加载本地开发环境变量.
     "python-dotenv",
+
+    # 构建命令行界面和命令参数.
     "typer",
+
+    # 管理跨平台的用户配置、缓存和数据目录.
     "platformdirs",
+
+    # 构建终端交互界面.
     "textual",
+
+    # 提供命令行输入、补全和交互编辑能力.
     "prompt_toolkit",
 ]
 
+
 [project.optional-dependencies]
+# optional-dependencies 定义可选依赖组.
+# 用户可以通过 pip install "micro-swe-agent[dev]" 或 [full] 安装额外功能,
+# 而不必让所有普通用户安装评测、测试和文档构建依赖.
+
+# full 表示完整功能依赖组, 适合需要运行 SWE-bench 或 Docker 相关功能的环境.
 full = [
+    # 复用 dev 依赖组, 避免重复列出测试、数据集和文档相关依赖.
+    # 这种写法要求当前项目名称可被 pip 识别, 并会额外安装项目的 dev 依赖.
     "micro-swe-agent[dev]",
+
+    # swe-rex 提供 SWE-bench/Docker 执行环境所需的运行能力.
     "swe-rex",
 ]
 
+# dev 是开发依赖组, 包含测试、数据集评测、代码检查和文档构建工具.
+# 运行 pip install "micro-swe-agent[dev]" 时才安装这些依赖, 减少普通运行环境的安装负担.
 dev = [
+    # 加载和处理 SWE-bench 等 Hugging Face 数据集.
     "datasets",
+
+    # Python 测试框架.
     "pytest",
+
+    # pytest 的覆盖率统计插件.
     "pytest-cov",
+
+    # pytest 的异步测试支持.
     "pytest-asyncio",
+
+    # pytest 的并行测试执行插件.
     "pytest-xdist",
+
+    # Git 提交前自动运行格式化、检查等钩子的工具.
     "pre-commit",
+
+    # Python 代码检查和格式化工具.
     "ruff",
+
+    # 让 MkDocs 可以在文档中包含其他 Markdown 文件.
     "mkdocs-include-markdown-plugin",
+
+    # 从 Python docstring 生成 MkDocs API 文档的插件; >=0.18 限定最低版本.
     "mkdocstrings[python]>=0.18",
+
+    # 管理 MkDocs 文档的多个版本.
     "mike",
+
+    # Material 风格的 MkDocs 主题.
     "mkdocs-material",
+
+    # 让 MkDocs 支持图片放大查看.
     "mkdocs-glightbox",
 ]
 
+
 [project.urls]
+# project.urls 存放项目的公开链接.
+# 这些链接会写入包元数据, 方便用户从包索引直接跳转到文档、源码和问题反馈页面.
+
+# 项目文档地址.
 Documentation = "https://micro-swe-agent.com/latest/"
+
+# 项目源代码仓库地址.
 Repository = "https://github.com/SWE-agent/micro-SWE-agent"
+
+# Bug Tracker 是问题反馈和缺陷跟踪地址.
+# 使用带空格的显示名称时, TOML 允许将键放在引号中.
 "Bug Tracker" = "https://github.com/SWE-agent/micro-SWE-agent/issues"
 
+
 [project.scripts]
+# project.scripts 定义安装后可以直接在终端执行的命令.
+# 格式为: 命令名 = "Python模块路径:可调用对象".
+# 安装项目后, 打包工具会生成对应的命令行启动脚本, 并调用右侧指定的可调用对象.
+
+# 运行主命令行程序.
 micro = "microsweagent.run.micro:app"
-micro-extra = "microsweagent.run.micro_extra:app"
-micro-e= "microsweagent.run.micro_extra:app"
+
+# 运行带额外功能的命令行程序; micro_extra.py 中的 main() 负责分发子命令.
+micro-extra = "microsweagent.run.micro_extra:main"
+
+# micro-e 是 micro-extra 的短命令别名; 两者指向同一个 main() 入口.
+micro-e = "microsweagent.run.micro_extra:main"
+
+# 更完整、更具描述性的命令名, 指向主命令行程序.
 micro-swe-agent = "microsweagent.run.micro:app"
 
+
 [tool.setuptools]
+# include-package-data=true 表示在构建包时纳入由 MANIFEST.in、版本控制插件或其他
+# 包数据规则指定的非 Python 文件.
+# 这样配置文件、模板等运行时资源不会因为不是 .py 文件而被意外遗漏.
 include-package-data = true
 
+
 [tool.setuptools.dynamic]
+# 从 Python 模块中的 __version__ 属性读取项目版本号.
+# attr 写法使 pyproject.toml 不需要手动同步版本; 发布前修改源码版本属性即可更新包版本.
 version = {attr = "microsweagent.__version__"}
 
+
 [tool.setuptools.packages.find]
+# 告诉 setuptools 从 src 目录中查找 Python 包.
+# 采用 src 布局可以避免在项目根目录直接运行代码时误把未安装的源码当成已安装包,
+# 从而更早发现打包时遗漏的文件或导入路径问题.
 where = ["src"]
+
+# 只包含 microsweagent 及其子包, 避免把 src 目录中不属于正式包的目录一并打包.
 include = ["microsweagent*"]
 
+
 [tool.setuptools.package-data]
-microsweagent = ["config/**/*"]
+# 为 microsweagent 包声明需要随包分发的非 Python 文件.
+# config/**/* 表示包含 config 目录下的各级配置文件和子目录内容; py.typed
+# 用于随包分发 PEP 561 类型标记, 使外部类型检查器能够识别本包的类型提示.
+microsweagent = ["config/**/*", "py.typed"]
+
 
 [tool.ruff]
-# Exclude a variety of commonly ignored directories.
+# Ruff 的排除目录列表.
+# 这些目录通常包含版本控制数据、虚拟环境、缓存、构建产物或第三方代码,
+# 不应被项目自己的代码检查覆盖, 否则会增加检查时间并产生无关告警.
 exclude = [
-    ".bzr",
-    ".direnv",
-    ".eggs",
-    ".git",
-    ".git-rewrite",
-    ".hg",
-    ".ipynb_checkpoints",
-    ".mypy_cache",
-    ".nox",
-    ".pants.d",
-    ".pyenv",
-    ".pytest_cache",
-    ".pytype",
-    ".ruff_cache",
-    ".svn",
-    ".tox",
-    ".venv",
-    ".vscode",
-    "__pypackages__",
-    "_build",
-    "buck-out",
-    "build",
-    "dist",
-    "node_modules",
-    "site-packages",
-    "venv",
-    # ---- project specific ----
+    ".bzr",                 # Bazaar 版本控制目录.
+    ".direnv",              # direnv 生成的环境目录.
+    ".eggs",                # setuptools/旧式构建生成的 egg 目录.
+    ".git",                 # Git 版本控制目录.
+    ".git-rewrite",         # Git 重写操作可能生成的临时目录.
+    ".hg",                  # Mercurial 版本控制目录.
+    ".ipynb_checkpoints",   # Jupyter Notebook 自动生成的检查点目录.
+    ".mypy_cache",          # mypy 类型检查缓存.
+    ".nox",                 # nox 测试环境目录.
+    ".pants.d",             # Pants 构建工具缓存.
+    ".pyenv",               # pyenv 相关目录.
+    ".pytest_cache",        # pytest 测试缓存.
+    ".pytype",              # pytype 类型检查缓存.
+    ".ruff_cache",          # Ruff 自身的缓存.
+    ".svn",                 # Subversion 版本控制目录.
+    ".tox",                 # tox 测试环境目录.
+    ".venv",                # 常见虚拟环境目录.
+    ".vscode",              # VS Code 工作区配置目录.
+    "__pypackages__",       # PEP 582 本地包目录.
+    "_build",               # 文档或项目构建目录.
+    "build",                # Python 构建输出目录.
+    "dist",                 # Python 分发包输出目录.
+    "node_modules",         # Node.js 第三方依赖目录.
+    "site-packages",        # Python 第三方包安装目录.
+    "venv",                 # 另一种常见虚拟环境目录.
+
+    # ---- 项目特定排除项 ----
+    # 测试数据可能包含外部样例代码或大文件, 不属于需要检查的项目源码.
     "tests/test_data",
-    # Exclude commands so they don't get the __future__ imports
+
+    # 预留的命令配置目录(如果存在)不参与 Ruff 检查, 避免其与项目统一的
+    # __future__ 导入规则冲突.
     "config/commands",
 ]
 
+# 格式化工具以 120 个字符作为目标行宽.
+# E501 已被忽略, 因此超长行不会被 Ruff 作为 lint 错误报告.
 line-length = 120
+
+# Python 代码缩进宽度为 4 个空格, 这是 Python 官方常见风格.
 indent-width = 4
 
+# Ruff 按 Python 3.11 的语法和升级规则进行检查.
+# 这样可以启用与项目 requires-python 一致的语法特性和 pyupgrade 建议.
 target-version = "py311"
 
+
 [tool.ruff.lint]
-# Enable Pyflakes (`F`) and a subset of the pycodestyle (`E`)  codes by default.
-# Unlike Flake8, Ruff doesn't enable pycodestyle warnings (`W`) or
-# McCabe complexity (`C901`) by default.
-# I001: Isort, I002: required import
+# lint.select 指定要启用的规则集合.
+# 默认规则之外, 这里额外启用了导入排序、代码升级、简化和 pytest 等检查,
+# 目的是在提交前发现潜在错误、格式问题和可以自动改进的代码.
 select = [
-    # Error (E)
+    # pycodestyle 错误规则.
     "E",
-    # Error (PLE)
+    # Ruff 的 Pylint Errors 规则.
     "PLE",
-    # pycodestyle
-    "E713",  # not in
-    "E714",  # is not
-    "E711",  # comparison with None
-    # pyflakes
+
+    # pycodestyle 中与 in/not in 比较有关的规则.
+    "E713",
+    "E714",
+    # 不允许使用 == None, 建议使用 is None.
+    "E711",
+
+    # Pyflakes: 未定义名称.
     "F821",
+    # Pyflakes: 未定义的 __all__ 名称.
     "F822",
-    "F401",  # unused-import
-    "F841",  # unused var
-    "F541",  # f-string without args
-    "F901",  # raise NotImplemented should be raise NotImplementedError
-    # isort
-    "I001",  # isort
-    "I002",  # required import
-    # pyupgrade and related
-    "UP",    # pyupgrade
-    "C401",  # flake8-comprehensions: unnecessary-generator-set
-    "C402",  # flake8-comprehensions: unnecessary-generator-dict
-    "C403",  # flake8-comprehensions: unnecessary-list-comprehension-set
-    "C404",  # flake8-comprehensions: unnecessary-list-comprehension-dict
-    "C405",  # flake8-comprehensions: unnecessary-literal-set
-    "F632",  # pyflakes: is-literal
-    "W605",  # pycodestyle: invalid-escape-sequence
-    # bugbear
-    "B006",  # mutable default
-    "B007",  # unused loop var
-    "B009",  # getattr with constant
-    # flake8-errmsg
+    # 未使用的导入.
+    "F401",
+    # 未使用的局部变量.
+    "F841",
+    # 没有实际插值内容的 f-string.
+    "F541",
+    # 不建议直接 raise NotImplemented.
+    "F901",
+
+    # isort: 导入没有按规则排序.
+    "I001",
+    # isort: 导入不符合必需的导入分组或格式.
+    "I002",
+
+    # pyupgrade 规则, 用于把代码升级为更现代的 Python 写法.
+    "UP",
+
+    # flake8-comprehensions: 避免不必要的生成器或容器写法.
+    "C401",
+    "C402",
+    "C403",
+    "C404",
+
+    # 检查使用 is/is not 与字面量比较等容易出错的写法.
+    "F632",
+
+    # 检查字符串中的无效转义序列.
+    "W605",
+
+    # flake8-bugbear: 常见的潜在问题.
+    "B006",
+    "B007",
+    "B009",
+
+    # flake8-errmsg: 异常消息风格检查.
     "EM",
-    # flake8-return
+
+    # flake8-return: 返回语句一致性检查.
     "RET",
-    # RUF
-    "RUF019",  # unneded key in dict check
-    # pytest
+
+    # Ruff 特定规则: 不必要的字典键检查.
+    "RUF019",
+
+    # pytest 相关规则.
     "PT",
-    # flake8-simplify (SIM)
+
+    # flake8-simplify: 简化条件或代码结构.
     "SIM201",
-    # flake8-use-pathlib
+
+    # pathlib 规则, 鼓励使用 Path API 替代 os.path 等旧式写法.
     "PTH100",
     "PTH110",
     "PTH111",
@@ -194,69 +370,119 @@ select = [
     "PTH204",
     "PTH205",
 ]
+
+# lint.ignore 指定不执行的规则.
+# 这些规则可能与项目现有风格、文档写法或其他工具的职责重复, 因此明确关闭.
 ignore = [
-    # flake8-return
-    "RET505",  # can't autofix
-    "RET506",  # can't autofix
-    "RET507",  # can't autofix
-    # error (E)
-    "E501",    # line too long
-    "E402",    # import not on top of file
-    "E722",    # bare except
-    "E741",    # ambiguous symbol
-    # pytest
+    # flake8-return: 这些规则目前不能自动修复, 项目选择暂时忽略.
+    "RET505",
+    "RET506",
+    "RET507",
+
+    # E501: 项目使用上面的 line-length 配置, 但不强制报告超长行,
+    # 因为提示词、URL、错误信息等内容有时保持单行更清晰.
+    "E501",
+
+    # E402: 允许导入语句不在文件最顶部, 适应某些需要先配置环境的模块.
+    "E402",
+
+    # E722: 允许裸 except; 虽然通常不推荐, 但保留以兼容项目已有代码.
+    "E722",
+
+    # E741: 允许某些可能被认为含义不清的单字母变量名.
+    "E741",
+
+    # pytest: 忽略部分 pytest 风格规则.
     "PT011",
     "PT018",
-    # flake8-errmsg
-    "EM101",   # exception must not use a string literal
-    "EM102",   # exception must not use an f-string literal
-    "EM103",   # exception must not use a .format(...) string directly
+
+    # flake8-errmsg: 不强制要求异常消息通过变量构造,
+    # 允许直接使用字符串或 f-string 作为异常消息.
+    "EM101",
+    "EM102",
+    "EM103",
 ]
 
-# Allow fix for all enabled rules (when `--fix`) is provided.
+# 允许 Ruff 在使用 --fix 时修复所有已启用且支持自动修复的规则.
+# 这让 Ruff 可以作为统一的自动格式化和安全重构工具使用.
 fixable = ["ALL"]
+
+# unfixable 为空, 表示没有额外禁止 Ruff 自动修复的规则.
 unfixable = []
 
-# Allow unused variables when underscore-prefixed.
+# 以单下划线开头的变量可以被视为有意未使用, 不报告为 unused variable.
+# 例如 _unused 或 __private_temp 都可以作为明确表示"忽略该值"的变量名.
 dummy-variable-rgx = "^(_+|(_+[a-zA-Z0-9_]*[a-zA-Z0-9]+?))$"
 
+
 [tool.ruff.format]
-# Like Black, use double quotes for strings.
+# 格式化字符串时使用双引号, 与项目代码风格保持一致.
 quote-style = "double"
 
-# Like Black, indent with spaces, rather than tabs.
+# 使用空格缩进, 不使用 Tab, 避免不同编辑器显示的缩进宽度不一致.
 indent-style = "space"
 
-# Like Black, respect magic trailing commas.
+# 遵循 Black 对末尾逗号的处理方式.
+# 例如多行函数参数保留末尾逗号时, 格式化工具可以据此决定是否保持多行布局.
 skip-magic-trailing-comma = false
 
-# Like Black, automatically detect the appropriate line ending.
+# 自动识别并保留合适的换行符格式, 便于项目在不同操作系统之间协作.
 line-ending = "auto"
 
+
 [tool.typos.default.extend-identifiers]
-# *sigh* this just isn't worth the cost of fixing
+# 允许 ACI 作为合法标识符, 不被拼写检查工具误认为拼写错误.
+# 这是针对项目实际术语的例外配置, 可以减少无意义的拼写告警.
 ACI = "ACI"
 
+
 [tool.typos.default.extend-words]
-# Don't correct the surname "Teh"
+# 允许 aci 作为合法单词或项目术语.
 aci = "aci"
+
+# 允许 ba 作为合法单词或项目术语, 避免拼写检查误报.
 ba = "ba"
 
+
 [tool.pylint.messages_control]
+# Pylint 禁用的消息列表.
+# 项目已经使用 Ruff、格式化工具和文档工具完成部分检查, 因此关闭与项目风格
+# 不一致或重复的 Pylint 规则, 避免同一个问题产生多套告警.
 disable = [
-    "line-too-long",           # C0301 - disable line length checks
-    "missing-docstring",       # C0111 - disable docstring requirements
-    "missing-class-docstring", # C0115 - disable class docstring requirements
-    "missing-function-docstring", # C0116 - disable function docstring requirements
-    "missing-module-docstring", # C0114 - disable module docstring requirements
-    "unspecified-encoding",    # W1514 - disable unspecified encoding warnings
-    "duplicate-code",          # R0801 - disable code duplication checks
-    "too-few-public-methods",  # R0903 - disable too few public methods warnings
+    # C0301: 不检查超长行; 与 Ruff 的 E501 忽略策略一致.
+    "line-too-long",
+
+    # C0111: 不强制模块、类和函数必须有 docstring.
+    # 项目部分代码可能使用其他形式的说明, 或者暂时没有文档字符串.
+    "missing-docstring",
+    "missing-class-docstring",
+    "missing-function-docstring",
+    "missing-module-docstring",
+
+    # W1514: 不强制 open() 显式指定 encoding, 兼容项目已有文件读取写法.
+    "unspecified-encoding",
+
+    # R0801: 不检查重复代码; 部分执行器或适配器为了清晰可能保留相似逻辑.
+    "duplicate-code",
+
+    # R0903: 不检查类中公开方法过少; 数据模型、配置类和接口适配类可能本来就只
+    # 需要少量方法, 不能因为方法数量少就判定设计错误.
+    "too-few-public-methods",
 ]
 
+
 [tool.pytest.ini_options]
+# pytest 的 asyncio_mode=auto: 自动识别并运行异步测试函数,
+# 测试代码不必为每个异步测试显式添加额外标记.
 asyncio_mode = "auto"
+
+# 将异步 fixture 的默认事件循环作用域设为 function, 让不同测试的 fixture
+# 默认使用独立作用域. 该配置不等同于设置异步测试函数自身的事件循环作用域.
 asyncio_default_fixture_loop_scope = "function"
+
+# 自定义 pytest 标记.
+# slow 用于标记耗时测试, 运行时可以使用 -k "not slow" 排除它们,
+# 从而在日常开发中快速运行测试, 在完整 CI 中再运行全部测试.
 markers = [
     "slow: marks tests as slow (deselect with '-k \"not slow\"')",
 ]

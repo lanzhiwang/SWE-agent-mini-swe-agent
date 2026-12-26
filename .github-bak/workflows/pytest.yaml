@@ -1,9 +1,6 @@
-
 name: Pytest
-
 env:
   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
 on:
   push:
     branches:
@@ -27,7 +24,6 @@ on:
       - '.github/workflows/build-docs.yaml'
       - '.github/workflows/release.yaml'
       - '.github/workflows/pylint.yaml'
-
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -42,19 +38,19 @@ jobs:
           python-version: '3.11'
       - name: Install podman and singularity
         run: |
-            sudo apt-get update
-            sudo apt-get install -y podman
-            # Install singularity/apptainer
-            sudo apt-get install -y wget
-            cd /tmp
-            wget https://github.com/apptainer/apptainer/releases/download/v1.3.4/apptainer_1.3.4_amd64.deb
-            sudo dpkg -i apptainer_1.3.4_amd64.deb || sudo apt-get install -f -y
-            # Create singularity symlink for compatibility
-            sudo ln -sf /usr/bin/apptainer /usr/bin/singularity
+          sudo apt-get update
+          sudo apt-get install -y podman
+          # Install singularity/apptainer
+          sudo apt-get install -y wget
+          cd /tmp
+          wget https://github.com/apptainer/apptainer/releases/download/v1.3.4/apptainer_1.3.4_amd64.deb
+          sudo dpkg -i apptainer_1.3.4_amd64.deb || sudo apt-get install -f -y
+          # Create singularity symlink for compatibility
+          sudo ln -sf /usr/bin/apptainer /usr/bin/singularity
       - name: Install dependencies
         run: |
-            pip install -e '.[full]'
-            pip install pytest pytest-cov pytest-xdist
+          pip install -e '.[full]'
+          pip install pytest pytest-cov pytest-xdist
       - name: Run pytest
         run: pytest -v --cov --cov-branch --cov-report=xml -n auto
       - name: Upload coverage reports to Codecov

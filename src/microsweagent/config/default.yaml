@@ -1,4 +1,7 @@
+# 基础 Agent 配置: 控制模型角色、任务模板、观察结果格式和资源限制.
 agent:
+  # system_template 定义模型的系统角色和动作格式要求.
+  # 这里要求模型只返回一个 bash 动作, 便于 DefaultAgent.parse_action() 解析.
   system_template: |
     You are a helpful assistant that can interact with a computer.
 
@@ -17,6 +20,8 @@ agent:
     Failure to follow these rules will cause your response to be rejected.
     To finish, issue the following command: `echo MICRO_SWE_AGENT_FINAL_OUTPUT`
     without any other command.
+  # instance_template 是任务提示词模板, {{task}} 会替换为用户传入的问题描述.
+  # 例如 task="修复测试失败" 时, 模型会看到完整的任务文本.
   instance_template: |
     Please solve this issue: {{task}}
 
@@ -90,6 +95,8 @@ agent:
     ```bash
     anything
     ```
+  # action_observation_template 把执行结果传回模型.
+  # output 是包含 returncode 和 output 的结果字典; 长输出在这里按长度截断提示.
   action_observation_template: |
     <returncode>{{output.returncode}}</returncode>
     {% if output.output | length < 10000 -%}
@@ -115,6 +122,8 @@ agent:
     {{ output.output[-5000:] }}
     </output_tail>
     {%- endif -%}
+  # format_error_template 在模型输出没有恰好一个动作时反馈格式要求.
+  # 通过再次请求模型修正格式, 而不是直接终止任务.
   format_error_template: |
     Please always provide EXACTLY ONE action in triple backticks, found {{actions|length}} actions.
     If you want to end the task, please issue the following command: `echo MICRO_SWE_AGENT_FINAL_OUTPUT`
@@ -128,16 +137,22 @@ agent:
     <action>
     ```
     </response_example>
+  # step_limit 控制最多允许的模型步骤数; 0 表示不限制.
   step_limit: 0.
+  # cost_limit 控制模型费用上限; 0 表示不限制费用.
   cost_limit: 0.
+# 默认执行环境配置; 这里不指定 image 时由调用方补充或使用环境默认值.
 environment:
+  # env 中的变量会传给执行命令, 例如 PAGER=cat 禁止分页器阻塞 Agent.
   env:
     PAGER: cat
     MANPAGER: cat
     LESS: -R
     PIP_PROGRESS_BAR: 'off'
     TQDM_DISABLE: '1'
+# 模型配置; 模型名称通常由环境变量、命令行或模型选择逻辑提供.
 model:
+  # model_kwargs 会原样传给 LiteLLM, 例如 temperature 控制采样随机性.
   model_kwargs:
     temperature: 0.0
     drop_params: true
