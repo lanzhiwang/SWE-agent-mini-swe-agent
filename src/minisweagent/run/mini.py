@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 """Run mini-SWE-agent in your local environment. This is the default executable `mini`."""
+
 # Read this first: https://mini-swe-agent.com/latest/usage/mini/  (usage)
 
 import os
@@ -19,7 +20,9 @@ from minisweagent.models import get_model
 from minisweagent.run.utilities.config import configure_if_first_time
 from minisweagent.utils.serialize import UNSET, recursive_merge
 
-DEFAULT_CONFIG_FILE = Path(os.getenv("MSWEA_MINI_CONFIG_PATH", builtin_config_dir / "mini.yaml"))
+DEFAULT_CONFIG_FILE = Path(
+    os.getenv("MSWEA_MINI_CONFIG_PATH", builtin_config_dir / "mini.yaml")
+)
 DEFAULT_OUTPUT_FILE = global_config_dir / "last_mini_run.traj.json"
 
 

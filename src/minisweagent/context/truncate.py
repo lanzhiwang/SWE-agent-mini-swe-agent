@@ -8,7 +8,9 @@ from minisweagent.context._utils import (
 )
 
 
-def find_truncation_start(messages: list[dict], start: int, budget_tokens: int) -> int | None:
+def find_truncation_start(
+    messages: list[dict], start: int, budget_tokens: int
+) -> int | None:
     """Index from which to keep messages so that the kept messages fit within `budget_tokens`.
 
     Only considers indices >= `start`. The kept messages always begin with a model response (so that
@@ -16,7 +18,9 @@ def find_truncation_start(messages: list[dict], start: int, budget_tokens: int) 
     response, even if it alone exceeds the budget. Returns None if nothing can be dropped.
     """
     start = max(start, N_PRESERVED_MESSAGES)
-    candidates = [i for i in range(start, len(messages)) if is_assistant_message(messages[i])]
+    candidates = [
+        i for i in range(start, len(messages)) if is_assistant_message(messages[i])
+    ]
     if not candidates:
         return None
     cut = candidates[-1]
@@ -51,7 +55,9 @@ class TruncateContext:
         tokens = estimate_context_tokens(messages)
         if tokens is None or tokens < self.config.threshold * context_window:
             return messages
-        start = find_truncation_start(agent.messages, self.start, int(self.config.keep_ratio * context_window))
+        start = find_truncation_start(
+            agent.messages, self.start, int(self.config.keep_ratio * context_window)
+        )
         if start is None:
             return messages
         agent.logger.info(f"Context at ~{tokens}/{context_window} tokens, truncating")
@@ -60,4 +66,8 @@ class TruncateContext:
         return agent.messages[:N_PRESERVED_MESSAGES] + agent.messages[self.start :]
 
     def serialize(self) -> dict:
-        return {"info": {"context": {"start": self.start, "n_truncations": self.n_truncations}}}
+        return {
+            "info": {
+                "context": {"start": self.start, "n_truncations": self.n_truncations}
+            }
+        }

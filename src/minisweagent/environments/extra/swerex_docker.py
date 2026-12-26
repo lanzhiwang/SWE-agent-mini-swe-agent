@@ -23,10 +23,14 @@ class SwerexDockerEnvironment:
     def __init__(self, **kwargs):
         """This class executes bash commands in a Docker container using SWE-ReX for sandboxing."""
         self.config = SwerexDockerEnvironmentConfig(**kwargs)
-        self.deployment = DockerDeployment(image=self.config.image, **self.config.deployment_extra_kwargs)
+        self.deployment = DockerDeployment(
+            image=self.config.image, **self.config.deployment_extra_kwargs
+        )
         asyncio.run(self.deployment.start())
 
-    def execute(self, action: dict, cwd: str = "", *, timeout: int | None = None) -> dict[str, Any]:
+    def execute(
+        self, action: dict, cwd: str = "", *, timeout: int | None = None
+    ) -> dict[str, Any]:
         """Execute a command in the environment and return the raw output."""
         command = action.get("command", "")
         try:
@@ -42,7 +46,11 @@ class SwerexDockerEnvironment:
                     )
                 )
             )
-            output = {"output": result.stdout, "returncode": result.exit_code, "exception_info": ""}
+            output = {
+                "output": result.stdout,
+                "returncode": result.exit_code,
+                "exception_info": "",
+            }
         except Exception as e:
             output = {
                 "output": str(e) if str(e) else "",
@@ -56,7 +64,11 @@ class SwerexDockerEnvironment:
     def _check_finished(self, output: dict):
         """Raises Submitted if the output indicates task completion."""
         lines = output.get("output", "").lstrip().splitlines(keepends=True)
-        if lines and lines[0].strip() == "COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT" and output["returncode"] == 0:
+        if (
+            lines
+            and lines[0].strip() == "COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT"
+            and output["returncode"] == 0
+        ):
             submission = "".join(lines[1:])
             raise Submitted(
                 {

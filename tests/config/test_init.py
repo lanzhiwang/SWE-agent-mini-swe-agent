@@ -30,13 +30,19 @@ class TestKeyValueSpecToNestedDict:
         assert _key_value_spec_to_nested_dict('key="value"') == {"key": "value"}
 
     def test_nested_single_level(self):
-        assert _key_value_spec_to_nested_dict("agent.mode=yolo") == {"agent": {"mode": "yolo"}}
+        assert _key_value_spec_to_nested_dict("agent.mode=yolo") == {
+            "agent": {"mode": "yolo"}
+        }
 
     def test_nested_multiple_levels(self):
-        assert _key_value_spec_to_nested_dict("a.b.c=value") == {"a": {"b": {"c": "value"}}}
+        assert _key_value_spec_to_nested_dict("a.b.c=value") == {
+            "a": {"b": {"c": "value"}}
+        }
 
     def test_deeply_nested(self):
-        assert _key_value_spec_to_nested_dict("a.b.c.d.e=value") == {"a": {"b": {"c": {"d": {"e": "value"}}}}}
+        assert _key_value_spec_to_nested_dict("a.b.c.d.e=value") == {
+            "a": {"b": {"c": {"d": {"e": "value"}}}}
+        }
 
     def test_integer_value(self):
         assert _key_value_spec_to_nested_dict("count=42") == {"count": 42}
@@ -60,32 +66,50 @@ class TestKeyValueSpecToNestedDict:
         assert _key_value_spec_to_nested_dict("value=null") == {"value": None}
 
     def test_list_value(self):
-        assert _key_value_spec_to_nested_dict('tags=["a","b","c"]') == {"tags": ["a", "b", "c"]}
+        assert _key_value_spec_to_nested_dict('tags=["a","b","c"]') == {
+            "tags": ["a", "b", "c"]
+        }
 
     def test_list_of_numbers(self):
-        assert _key_value_spec_to_nested_dict("numbers=[1,2,3]") == {"numbers": [1, 2, 3]}
+        assert _key_value_spec_to_nested_dict("numbers=[1,2,3]") == {
+            "numbers": [1, 2, 3]
+        }
 
     def test_dict_value(self):
-        assert _key_value_spec_to_nested_dict('config={"key":"value"}') == {"config": {"key": "value"}}
+        assert _key_value_spec_to_nested_dict('config={"key":"value"}') == {
+            "config": {"key": "value"}
+        }
 
     def test_nested_with_integer(self):
-        assert _key_value_spec_to_nested_dict("model.max_tokens=1000") == {"model": {"max_tokens": 1000}}
+        assert _key_value_spec_to_nested_dict("model.max_tokens=1000") == {
+            "model": {"max_tokens": 1000}
+        }
 
     def test_nested_with_float(self):
-        assert _key_value_spec_to_nested_dict("model.temperature=0.5") == {"model": {"temperature": 0.5}}
+        assert _key_value_spec_to_nested_dict("model.temperature=0.5") == {
+            "model": {"temperature": 0.5}
+        }
 
     def test_nested_with_boolean(self):
-        assert _key_value_spec_to_nested_dict("agent.verbose=true") == {"agent": {"verbose": True}}
+        assert _key_value_spec_to_nested_dict("agent.verbose=true") == {
+            "agent": {"verbose": True}
+        }
 
     def test_model_name_example(self):
-        result = _key_value_spec_to_nested_dict("model.model_name=anthropic/claude-sonnet-4-5-20250929")
-        assert result == {"model": {"model_name": "anthropic/claude-sonnet-4-5-20250929"}}
+        result = _key_value_spec_to_nested_dict(
+            "model.model_name=anthropic/claude-sonnet-4-5-20250929"
+        )
+        assert result == {
+            "model": {"model_name": "anthropic/claude-sonnet-4-5-20250929"}
+        }
 
     def test_empty_string_value(self):
         assert _key_value_spec_to_nested_dict('key=""') == {"key": ""}
 
     def test_value_with_spaces(self):
-        assert _key_value_spec_to_nested_dict('message="hello world"') == {"message": "hello world"}
+        assert _key_value_spec_to_nested_dict('message="hello world"') == {
+            "message": "hello world"
+        }
 
     def test_zero_integer(self):
         assert _key_value_spec_to_nested_dict("value=0") == {"value": 0}
@@ -93,7 +117,9 @@ class TestKeyValueSpecToNestedDict:
     def test_zero_float(self):
         assert _key_value_spec_to_nested_dict("value=0.0") == {"value": 0.0}
 
-    @pytest.mark.parametrize("config_spec", ["=value", "model..name=value", "model.=value"])
+    @pytest.mark.parametrize(
+        "config_spec", ["=value", "model..name=value", "model.=value"]
+    )
     def test_empty_key_raises_value_error(self, config_spec):
         with pytest.raises(ValueError, match="empty config key"):
             _key_value_spec_to_nested_dict(config_spec)
@@ -132,14 +158,18 @@ class TestGetConfigFromSpec:
             "from minisweagent.config import get_config_from_spec; "
             f"assert len(get_config_from_spec(r'{config_file}')['system_template']) == 5"
         )
-        result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env=env)
+        result = subprocess.run(
+            [sys.executable, "-c", code], capture_output=True, text=True, env=env
+        )
         assert result.returncode == 0, result.stderr
 
 
 _ALL_BUILTIN_CONFIGS = list(builtin_config_dir.rglob("*.yaml"))
 
 
-@pytest.mark.parametrize("yaml_file", _ALL_BUILTIN_CONFIGS, ids=[f.stem for f in _ALL_BUILTIN_CONFIGS])
+@pytest.mark.parametrize(
+    "yaml_file", _ALL_BUILTIN_CONFIGS, ids=[f.stem for f in _ALL_BUILTIN_CONFIGS]
+)
 def test_all_builtin_configs_findable_by_name(yaml_file):
     """All builtin YAML configs should be findable by their stem name."""
     assert get_config_path(yaml_file.stem) == yaml_file
@@ -156,7 +186,11 @@ def test_all_builtin_configs_findable_by_name(yaml_file):
 def test_text_preset_parses_example(preset: str, expected_class: type):
     config = get_config_from_spec(preset)
     model = get_model("test", config["model"])
-    example = config["agent"]["instance_template"].split("<example_response>")[1].split("</example_response>")[0]
+    example = (
+        config["agent"]["instance_template"]
+        .split("<example_response>")[1]
+        .split("</example_response>")[0]
+    )
     response = ModelResponse(choices=[{"message": {"content": example}}])
     assert model._parse_actions(response) == [{"command": "ls -la"}]
     assert type(model) is expected_class

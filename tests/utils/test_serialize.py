@@ -13,14 +13,22 @@ def test_single_dictionary():
 
 def test_simple_override():
     """Test that later dictionaries override earlier ones for simple values."""
-    assert recursive_merge({"a": 1, "b": 2}, {"b": 3, "c": 4}) == {"a": 1, "b": 3, "c": 4}
+    assert recursive_merge({"a": 1, "b": 2}, {"b": 3, "c": 4}) == {
+        "a": 1,
+        "b": 3,
+        "c": 4,
+    }
 
 
 def test_nested_dict_merge():
     """Test that nested dictionaries are merged recursively."""
     dict1 = {"a": {"x": 1, "y": 2}, "b": 3}
     dict2 = {"a": {"y": 3, "z": 4}, "c": 5}
-    assert recursive_merge(dict1, dict2) == {"a": {"x": 1, "y": 3, "z": 4}, "b": 3, "c": 5}
+    assert recursive_merge(dict1, dict2) == {
+        "a": {"x": 1, "y": 3, "z": 4},
+        "b": 3,
+        "c": 5,
+    }
 
 
 def test_deeply_nested_merge():
@@ -57,7 +65,9 @@ def test_multiple_nested_dictionaries():
     dict1 = {"a": {"x": 1, "y": 2}}
     dict2 = {"a": {"y": 3, "z": 4}}
     dict3 = {"a": {"z": 5, "w": 6}}
-    assert recursive_merge(dict1, dict2, dict3) == {"a": {"x": 1, "y": 3, "z": 5, "w": 6}}
+    assert recursive_merge(dict1, dict2, dict3) == {
+        "a": {"x": 1, "y": 3, "z": 5, "w": 6}
+    }
 
 
 def test_mixed_value_types():
@@ -146,4 +156,6 @@ def test_nested_dict_with_only_unset():
     # Deeply nested UNSET values should also be filtered
     assert recursive_merge({"a": {"b": {"c": UNSET}}}) == {"a": {"b": {}}}
     # Mixed: some UNSET, some real values
-    assert recursive_merge({"run": {"task": UNSET, "other": "value"}}) == {"run": {"other": "value"}}
+    assert recursive_merge({"run": {"task": UNSET, "other": "value"}}) == {
+        "run": {"other": "value"}
+    }

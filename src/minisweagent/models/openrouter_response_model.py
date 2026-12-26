@@ -46,7 +46,9 @@ class OpenRouterResponseModel(OpenRouterModel):
         """Query the model for a plain text reply without parsing actions (used for context compaction)."""
         for attempt in retry(logger=logger, abort_exceptions=self.abort_exceptions):
             with attempt:
-                response = self._query(self._prepare_messages_for_api(messages), **self.query_text_kwargs)
+                response = self._query(
+                    self._prepare_messages_for_api(messages), **self.query_text_kwargs
+                )
         cost_output = self._calculate_cost(response)
         GLOBAL_MODEL_STATS.add(cost_output["cost"])
         return {
@@ -67,7 +69,9 @@ class OpenRouterResponseModel(OpenRouterModel):
             **(self.config.model_kwargs | kwargs),
         }
         try:
-            response = requests.post(self._api_url, headers=headers, data=json.dumps(payload), timeout=60)
+            response = requests.post(
+                self._api_url, headers=headers, data=json.dumps(payload), timeout=60
+            )
             response.raise_for_status()
             return response.json()
         except requests.exceptions.HTTPError as e:
@@ -77,7 +81,9 @@ class OpenRouterResponseModel(OpenRouterModel):
             elif response.status_code == 429:
                 raise OpenRouterRateLimitError("Rate limit exceeded") from e
             else:
-                raise OpenRouterAPIError(f"HTTP {response.status_code}: {response.text}") from e
+                raise OpenRouterAPIError(
+                    f"HTTP {response.status_code}: {response.text}"
+                ) from e
         except requests.exceptions.RequestException as e:
             raise OpenRouterAPIError(f"Request failed: {e}") from e
 
@@ -99,7 +105,9 @@ class OpenRouterResponseModel(OpenRouterModel):
     def query(self, messages: list[dict[str, str]], **kwargs) -> dict:
         for attempt in retry(logger=logger, abort_exceptions=self.abort_exceptions):
             with attempt:
-                response = self._query(self._prepare_messages_for_api(messages), **kwargs)
+                response = self._query(
+                    self._prepare_messages_for_api(messages), **kwargs
+                )
         cost_output = self._calculate_cost(response)
         GLOBAL_MODEL_STATS.add(cost_output["cost"])
         try:
@@ -120,14 +128,20 @@ class OpenRouterResponseModel(OpenRouterModel):
         return parse_toolcall_actions_response(
             response.get("output", []),
             format_error_template=self.config.format_error_template,
-            template_kwargs={"finish_reason": finish_reason_from_responses_api(response)},
+            template_kwargs={
+                "finish_reason": finish_reason_from_responses_api(response)
+            },
         )
 
     def format_message(self, **kwargs) -> dict:
         role = kwargs.get("role", "user")
         content = kwargs.get("content", "")
         extra = kwargs.get("extra")
-        content_items = [{"type": "input_text", "text": content}] if isinstance(content, str) else content
+        content_items = (
+            [{"type": "input_text", "text": content}]
+            if isinstance(content, str)
+            else content
+        )
         msg = {"type": "message", "role": role, "content": content_items}
         if extra:
             msg["extra"] = extra

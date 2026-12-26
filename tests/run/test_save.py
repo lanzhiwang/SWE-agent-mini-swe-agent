@@ -25,7 +25,10 @@ def test_agent_save_includes_class_names():
     with tempfile.TemporaryDirectory() as temp_dir:
         temp_path = Path(temp_dir) / "test_trajectory.json"
 
-        agent.save(temp_path, {"info": {"exit_status": "Submitted", "submission": "test result"}})
+        agent.save(
+            temp_path,
+            {"info": {"exit_status": "Submitted", "submission": "test result"}},
+        )
 
         with temp_path.open() as f:
             saved_data = json.load(f)
@@ -40,8 +43,13 @@ def test_agent_save_includes_class_names():
         assert "environment_type" in config
 
         assert config["agent_type"] == "minisweagent.agents.default.DefaultAgent"
-        assert config["model_type"] == "minisweagent.models.test_models.DeterministicModel"
-        assert config["environment_type"] == "minisweagent.environments.local.LocalEnvironment"
+        assert (
+            config["model_type"] == "minisweagent.models.test_models.DeterministicModel"
+        )
+        assert (
+            config["environment_type"]
+            == "minisweagent.environments.local.LocalEnvironment"
+        )
 
         assert saved_data["info"]["exit_status"] == "Submitted"
         assert saved_data["info"]["submission"] == "test result"

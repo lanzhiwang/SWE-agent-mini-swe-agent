@@ -9,14 +9,19 @@ from minisweagent.models.utils.actions_toolcall import BASH_TOOL
 
 class TestLitellmModelConfig:
     def test_default_format_error_template(self):
-        assert LitellmModelConfig(model_name="test").format_error_template == "{{ error }}"
+        assert (
+            LitellmModelConfig(model_name="test").format_error_template == "{{ error }}"
+        )
 
 
 def _mock_litellm_response(tool_calls):
     mock_response = MagicMock()
     mock_response.choices = [MagicMock()]
     mock_response.choices[0].message.tool_calls = tool_calls
-    mock_response.choices[0].message.model_dump.return_value = {"role": "assistant", "content": None}
+    mock_response.choices[0].message.model_dump.return_value = {
+        "role": "assistant",
+        "content": None,
+    }
     mock_response.model_dump.return_value = {}
     return mock_response
 
@@ -50,7 +55,9 @@ class TestLitellmModel:
 
         model = LitellmModel(model_name="gpt-4")
         result = model.query([{"role": "user", "content": "list files"}])
-        assert result["extra"]["actions"] == [{"command": "ls -la", "tool_call_id": "call_abc"}]
+        assert result["extra"]["actions"] == [
+            {"command": "ls -la", "tool_call_id": "call_abc"}
+        ]
 
     @patch("minisweagent.models.litellm_model.litellm.completion")
     @patch("minisweagent.models.litellm_model.litellm.completion_cost")
@@ -64,9 +71,12 @@ class TestLitellmModel:
 
     @patch("minisweagent.models.litellm_model.litellm.completion")
     @patch("minisweagent.models.litellm_model.litellm.completion_cost")
-    def test_finish_reason_threaded_into_format_error_template(self, mock_cost, mock_completion):
+    def test_finish_reason_threaded_into_format_error_template(
+        self, mock_cost, mock_completion
+    ):
         """The response finish_reason is exposed to format_error_template via template_kwargs, so a
-        config can report a max_tokens truncation instead of the misleading "no tool call" error."""
+        config can report a max_tokens truncation instead of the misleading "no tool call" error.
+        """
         response = _mock_litellm_response(None)
         response.choices[0].finish_reason = "length"
         mock_completion.return_value = response
@@ -81,8 +91,12 @@ class TestLitellmModel:
         assert exc.value.messages[0]["content"] == "cut off"
 
     def test_format_observation_messages(self):
-        model = LitellmModel(model_name="gpt-4", observation_template="{{ output.output }}")
-        message = {"extra": {"actions": [{"command": "echo test", "tool_call_id": "call_1"}]}}
+        model = LitellmModel(
+            model_name="gpt-4", observation_template="{{ output.output }}"
+        )
+        message = {
+            "extra": {"actions": [{"command": "echo test", "tool_call_id": "call_1"}]}
+        }
         outputs = [{"output": "test output", "returncode": 0}]
         result = model.format_observation_messages(message, outputs)
         assert len(result) == 1

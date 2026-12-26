@@ -12,7 +12,6 @@
 # Requirements:
 #   1. Run `modal setup` to authenticate with Modal
 #   2. Install the modal extra: `pip install mini-swe-agent[modal]`
-
 # Modal environment configuration via SWE-ReX
 # The image will be dynamically set per-instance to match SWE-bench docker images
 environment:
@@ -27,16 +26,15 @@ environment:
     PIP_PROGRESS_BAR: 'off'
     TQDM_DISABLE: '1'
   # Modal-specific settings
-  startup_timeout: 600.0  # 10 min to allow image building on first run
-  runtime_timeout: 1800.0  # 30 minutes max per instance
+  startup_timeout: 600.0 # 10 min to allow image building on first run
+  runtime_timeout: 1800.0 # 30 minutes max per instance
   deployment_timeout: 1800.0
   install_pipx: true
   # Environment variables for the sandbox
   modal_sandbox_kwargs: {}
-    # You can add Modal-specific options here, e.g.:
-    # cpu: 2.0
-    # memory: 4096
-
+  # You can add Modal-specific options here, e.g.:
+  # cpu: 2.0
+  # memory: 4096
 # GPT-5 mini via Portkey
 model:
   model_name: "gpt-5-mini"

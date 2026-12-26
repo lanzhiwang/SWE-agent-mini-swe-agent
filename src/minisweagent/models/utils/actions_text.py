@@ -13,7 +13,11 @@ from minisweagent.models.utils.openai_multimodal import expand_multimodal_conten
 
 
 def parse_regex_actions(
-    content: str, *, action_regex: str, format_error_template: str, template_kwargs: dict | None = None
+    content: str,
+    *,
+    action_regex: str,
+    format_error_template: str,
+    template_kwargs: dict | None = None,
 ) -> list[dict]:
     """Parse actions from text content using regex. Raises FormatError if not exactly one action.
 
@@ -27,9 +31,9 @@ def parse_regex_actions(
         raise FormatError(
             {
                 "role": "user",
-                "content": Template(format_error_template, undefined=StrictUndefined).render(
-                    actions=actions, error=error_msg, **(template_kwargs or {})
-                ),
+                "content": Template(
+                    format_error_template, undefined=StrictUndefined
+                ).render(actions=actions, error=error_msg, **(template_kwargs or {})),
                 "extra": {
                     "interrupt_type": "FormatError",
                     "n_actions": len(actions),

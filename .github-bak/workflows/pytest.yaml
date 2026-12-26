@@ -1,9 +1,6 @@
-
 name: Pytest
-
 env:
   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
 on:
   push:
     branches:
@@ -29,7 +26,6 @@ on:
       - '.github/workflows/build-docs.yaml'
       - '.github/workflows/release.yaml'
       - '.github/workflows/pylint.yaml'
-
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -52,19 +48,19 @@ jobs:
           sudo chmod u+s $(which bwrap)  # ensure we can set uid permissions
       - name: Install singularity/apptainer
         run: |
-            cd /tmp
-            # "trixie+" build: for newer distros like Ubuntu 26.04 (libfuse3-4). The plain build fails to install there.
-            wget -q -O apptainer.deb https://github.com/apptainer/apptainer/releases/download/v1.6.1/apptainer_1.6.1-trixie%2B_amd64.deb
-            sudo apt-get install -y ./apptainer.deb
-            # Create singularity symlink for compatibility
-            sudo ln -sf /usr/bin/apptainer /usr/bin/singularity
-            apptainer --version
+          cd /tmp
+          # "trixie+" build: for newer distros like Ubuntu 26.04 (libfuse3-4). The plain build fails to install there.
+          wget -q -O apptainer.deb https://github.com/apptainer/apptainer/releases/download/v1.6.1/apptainer_1.6.1-trixie%2B_amd64.deb
+          sudo apt-get install -y ./apptainer.deb
+          # Create singularity symlink for compatibility
+          sudo ln -sf /usr/bin/apptainer /usr/bin/singularity
+          apptainer --version
       - name: Install uv
         run: |
           curl -LsSf https://astral.sh/uv/install.sh | sh
       - name: Install dependencies
         run: |
-            uv pip install --python ${Python_ROOT_DIR} -e '.[full]'
+          uv pip install --python ${Python_ROOT_DIR} -e '.[full]'
       - name: Configure mini-swe-agent
         run: |
           mini-extra config set MSWEA_CONFIGURED 'true'

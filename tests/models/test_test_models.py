@@ -22,8 +22,12 @@ def test_basic_functionality_and_cost_tracking(reset_global_stats):
     """Test basic model functionality, cost tracking, and default configuration."""
     model = DeterministicModel(
         outputs=[
-            make_output("```mswea_bash_command\necho hello\n```", [{"command": "echo hello"}]),
-            make_output("```mswea_bash_command\necho world\n```", [{"command": "echo world"}]),
+            make_output(
+                "```mswea_bash_command\necho hello\n```", [{"command": "echo hello"}]
+            ),
+            make_output(
+                "```mswea_bash_command\necho world\n```", [{"command": "echo world"}]
+            ),
         ]
     )
 
@@ -45,10 +49,16 @@ def test_basic_functionality_and_cost_tracking(reset_global_stats):
 def test_custom_cost_and_multiple_models(reset_global_stats):
     """Test custom cost configuration and global tracking across multiple models."""
     model1 = DeterministicModel(
-        outputs=[make_output("```mswea_bash_command\necho r1\n```", [{"command": "echo r1"}])], cost_per_call=2.5
+        outputs=[
+            make_output("```mswea_bash_command\necho r1\n```", [{"command": "echo r1"}])
+        ],
+        cost_per_call=2.5,
     )
     model2 = DeterministicModel(
-        outputs=[make_output("```mswea_bash_command\necho r2\n```", [{"command": "echo r2"}])], cost_per_call=3.0
+        outputs=[
+            make_output("```mswea_bash_command\necho r2\n```", [{"command": "echo r2"}])
+        ],
+        cost_per_call=3.0,
     )
 
     result1 = model1.query([{"role": "user", "content": "test"}])
@@ -64,7 +74,9 @@ def test_custom_cost_and_multiple_models(reset_global_stats):
 def test_config_dataclass():
     """Test DeterministicModelConfig with custom values."""
     config = DeterministicModelConfig(
-        outputs=[make_output("Test", [{"command": "test"}])], model_name="custom", cost_per_call=5.0
+        outputs=[make_output("Test", [{"command": "test"}])],
+        model_name="custom",
+        cost_per_call=5.0,
     )
 
     assert config.cost_per_call == 5.0
@@ -80,7 +92,10 @@ def test_sleep_and_warning_commands(caplog):
     model = DeterministicModel(
         outputs=[
             make_output("", [{"command": "/sleep 0.1"}]),
-            make_output("```mswea_bash_command\necho after_sleep\n```", [{"command": "echo after_sleep"}]),
+            make_output(
+                "```mswea_bash_command\necho after_sleep\n```",
+                [{"command": "echo after_sleep"}],
+            ),
         ]
     )
     start_time = time.time()
@@ -92,7 +107,10 @@ def test_sleep_and_warning_commands(caplog):
     model2 = DeterministicModel(
         outputs=[
             make_output("", [{"command": "/warning Test message"}]),
-            make_output("```mswea_bash_command\necho after_warning\n```", [{"command": "echo after_warning"}]),
+            make_output(
+                "```mswea_bash_command\necho after_warning\n```",
+                [{"command": "echo after_warning"}],
+            ),
         ]
     )
     with caplog.at_level(logging.WARNING):
@@ -111,7 +129,11 @@ def test_raise_exception():
 def test_toolcall_model_basic(reset_global_stats):
     """Test DeterministicToolcallModel basic functionality."""
     tool_calls = [
-        {"id": "call_123", "type": "function", "function": {"name": "bash", "arguments": '{"command": "ls"}'}}
+        {
+            "id": "call_123",
+            "type": "function",
+            "function": {"name": "bash", "arguments": '{"command": "ls"}'},
+        }
     ]
     actions = [{"command": "ls", "tool_call_id": "call_123"}]
 
@@ -128,11 +150,17 @@ def test_toolcall_model_basic(reset_global_stats):
 def test_toolcall_model_format_observation(reset_global_stats):
     """Test DeterministicToolcallModel formats observations as tool results."""
     tool_calls = [
-        {"id": "call_456", "type": "function", "function": {"name": "bash", "arguments": '{"command": "pwd"}'}}
+        {
+            "id": "call_456",
+            "type": "function",
+            "function": {"name": "bash", "arguments": '{"command": "pwd"}'},
+        }
     ]
     actions = [{"command": "pwd", "tool_call_id": "call_456"}]
 
-    model = DeterministicToolcallModel(outputs=[make_toolcall_output(None, tool_calls, actions)])
+    model = DeterministicToolcallModel(
+        outputs=[make_toolcall_output(None, tool_calls, actions)]
+    )
 
     result = model.query([{"role": "user", "content": "test"}])
     outputs = [{"output": "/home/user", "returncode": 0, "exception_info": ""}]
@@ -147,7 +175,9 @@ def test_toolcall_model_format_observation(reset_global_stats):
 def test_toolcall_config():
     """Test DeterministicToolcallModelConfig with custom values."""
     config = DeterministicToolcallModelConfig(
-        outputs=[make_toolcall_output(None, [], [])], model_name="custom_toolcall", cost_per_call=2.0
+        outputs=[make_toolcall_output(None, [], [])],
+        model_name="custom_toolcall",
+        cost_per_call=2.0,
     )
 
     assert config.cost_per_call == 2.0
@@ -180,7 +210,9 @@ def test_response_api_model_format_observation(reset_global_stats):
     """Test DeterministicResponseAPIToolcallModel formats observations as function_call_output."""
     actions = [{"command": "pwd", "tool_call_id": "call_resp_456"}]
 
-    model = DeterministicResponseAPIToolcallModel(outputs=[make_response_api_output(None, actions)])
+    model = DeterministicResponseAPIToolcallModel(
+        outputs=[make_response_api_output(None, actions)]
+    )
 
     result = model.query([{"role": "user", "content": "test"}])
     outputs = [{"output": "/home/user", "returncode": 0, "exception_info": ""}]
@@ -205,7 +237,9 @@ def test_response_api_model_format_message():
 def test_response_api_config():
     """Test DeterministicResponseAPIToolcallModelConfig with custom values."""
     config = DeterministicResponseAPIToolcallModelConfig(
-        outputs=[make_response_api_output(None, [])], model_name="custom_response_api", cost_per_call=3.0
+        outputs=[make_response_api_output(None, [])],
+        model_name="custom_response_api",
+        cost_per_call=3.0,
     )
 
     assert config.cost_per_call == 3.0

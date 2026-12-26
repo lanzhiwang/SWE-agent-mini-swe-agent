@@ -59,7 +59,9 @@ class DockerEnvironment:
         self._start_container()
 
     def get_template_vars(self, **kwargs) -> dict[str, Any]:
-        return recursive_merge(self.config.model_dump(), platform.uname()._asdict(), kwargs)
+        return recursive_merge(
+            self.config.model_dump(), platform.uname()._asdict(), kwargs
+        )
 
     def serialize(self) -> dict:
         return {
@@ -95,10 +97,14 @@ class DockerEnvironment:
             timeout=self.config.pull_timeout,  # docker pull might take a while
             check=True,
         )
-        self.logger.info(f"Started container {container_name} with ID {result.stdout.strip()}")
+        self.logger.info(
+            f"Started container {container_name} with ID {result.stdout.strip()}"
+        )
         self.container_id = result.stdout.strip()
 
-    def execute(self, action: dict, cwd: str = "", *, timeout: int | None = None) -> dict[str, Any]:
+    def execute(
+        self, action: dict, cwd: str = "", *, timeout: int | None = None
+    ) -> dict[str, Any]:
         """Execute a command in the Docker container and return the result as a dict."""
         command = action.get("command", "")
         cwd = cwd or self.config.cwd
@@ -122,11 +128,17 @@ class DockerEnvironment:
                 stdout=subprocess.PIPE,
                 stderr=subprocess.STDOUT,
             )
-            output = {"output": result.stdout, "returncode": result.returncode, "exception_info": ""}
+            output = {
+                "output": result.stdout,
+                "returncode": result.returncode,
+                "exception_info": "",
+            }
         except Exception as e:
             raw_output = getattr(e, "output", None)
             raw_output = (
-                raw_output.decode("utf-8", errors="replace") if isinstance(raw_output, bytes) else (raw_output or "")
+                raw_output.decode("utf-8", errors="replace")
+                if isinstance(raw_output, bytes)
+                else (raw_output or "")
             )
             output = {
                 "output": raw_output,
@@ -140,7 +152,11 @@ class DockerEnvironment:
     def _check_finished(self, output: dict):
         """Raises Submitted if the output indicates task completion."""
         lines = output.get("output", "").lstrip().splitlines(keepends=True)
-        if lines and lines[0].strip() == "COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT" and output["returncode"] == 0:
+        if (
+            lines
+            and lines[0].strip() == "COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT"
+            and output["returncode"] == 0
+        ):
             submission = "".join(lines[1:])
             raise Submitted(
                 {
@@ -152,7 +168,9 @@ class DockerEnvironment:
 
     def cleanup(self):
         """Stop and remove the Docker container."""
-        if getattr(self, "container_id", None) is not None:  # if init fails early, container_id might not be set
+        if (
+            getattr(self, "container_id", None) is not None
+        ):  # if init fails early, container_id might not be set
             cmd = f"(timeout 60 {self.config.executable} stop {self.container_id} || {self.config.executable} rm -f {self.container_id}) >/dev/null 2>&1 &"
             subprocess.Popen(cmd, shell=True)
 

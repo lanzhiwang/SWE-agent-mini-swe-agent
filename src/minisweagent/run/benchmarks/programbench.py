@@ -48,7 +48,9 @@ def copy_submission(env, dest: Path, *, src: str = "/workspace") -> None:
     container_id = getattr(env, "container_id", None)
     executable = getattr(getattr(env, "config", None), "executable", None)
     if not container_id or not executable:
-        raise RuntimeError("copy_submission requires a Docker environment with container_id")
+        raise RuntimeError(
+            "copy_submission requires a Docker environment with container_id"
+        )
     dest.parent.mkdir(parents=True, exist_ok=True)
     container_tar = "/tmp/_submission.tar.gz"
     env.execute({"command": f"tar -czf {container_tar} -C {src} ."})
@@ -75,7 +77,9 @@ def process_instance(
     progress_manager.update_instance_status(iid, "Starting environment")
 
     inst_config = copy.deepcopy(config)
-    inst_config.setdefault("environment", {})["image"] = f"{instance['image_name']}:{_IMAGE_TAG}"
+    inst_config.setdefault("environment", {})[
+        "image"
+    ] = f"{instance['image_name']}:{_IMAGE_TAG}"
 
     agent = None
     exit_status = None
@@ -85,7 +89,9 @@ def process_instance(
         model = get_model(config=inst_config.get("model", {}))
         env = get_environment(inst_config.get("environment", {}), default_type="docker")
         env.execute(
-            {"command": 'git config user.name "mini-swe-agent" && git config user.email "mini-swe-agent@proton.me"'}
+            {
+                "command": 'git config user.name "mini-swe-agent" && git config user.email "mini-swe-agent@proton.me"'
+            }
         )
 
         agent_config = dict(inst_config.get("agent", {}))
@@ -112,7 +118,13 @@ def process_instance(
                 logger.error(f"Failed to copy submission for {iid}: {e}", exc_info=True)
                 extra_info["submission_copy_error"] = str(e)
             traj_path = instance_dir / f"{iid}.traj.json"
-            agent.save(traj_path, {"info": {"exit_status": exit_status, **extra_info}, "instance_id": iid})
+            agent.save(
+                traj_path,
+                {
+                    "info": {"exit_status": exit_status, **extra_info},
+                    "instance_id": iid,
+                },
+            )
             logger.info(f"Saved trajectory to '{traj_path}'")
         progress_manager.on_instance_end(iid, exit_status)
 

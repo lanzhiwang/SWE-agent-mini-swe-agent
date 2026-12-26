@@ -34,7 +34,10 @@ def sample_simple_trajectory():
     return [
         {"role": "system", "content": "You are a helpful assistant."},
         {"role": "user", "content": "Hello, solve this problem."},
-        {"role": "assistant", "content": "I'll help you solve this.\n\n```mswea_bash_command\nls -la\n```"},
+        {
+            "role": "assistant",
+            "content": "I'll help you solve this.\n\n```mswea_bash_command\nls -la\n```",
+        },
         {"role": "user", "content": "Command output here."},
         {
             "role": "assistant",
@@ -55,9 +58,18 @@ def sample_swebench_trajectory():
         },
         "messages": [
             {"role": "system", "content": "You are a helpful assistant."},
-            {"role": "user", "content": [{"type": "text", "text": "Please solve this issue."}]},
-            {"role": "assistant", "content": "I'll analyze the issue.\n\n```mswea_bash_command\ncat file.py\n```"},
-            {"role": "user", "content": [{"type": "text", "text": "File contents here."}]},
+            {
+                "role": "user",
+                "content": [{"type": "text", "text": "Please solve this issue."}],
+            },
+            {
+                "role": "assistant",
+                "content": "I'll analyze the issue.\n\n```mswea_bash_command\ncat file.py\n```",
+            },
+            {
+                "role": "user",
+                "content": [{"type": "text", "text": "File contents here."}],
+            },
             {
                 "role": "assistant",
                 "content": "Fixed!\n\n```mswea_bash_command\necho COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT\n```",
@@ -75,9 +87,18 @@ def sample_toolcall_trajectory():
         {
             "role": "assistant",
             "content": "",
-            "tool_calls": [{"id": "1", "function": {"name": "bash", "arguments": '{"command": "ls -la"}'}}],
+            "tool_calls": [
+                {
+                    "id": "1",
+                    "function": {"name": "bash", "arguments": '{"command": "ls -la"}'},
+                }
+            ],
         },
-        {"role": "tool", "tool_call_id": "1", "content": '{"returncode": 0, "output": "file.txt"}'},
+        {
+            "role": "tool",
+            "tool_call_id": "1",
+            "content": '{"returncode": 0, "output": "file.txt"}',
+        },
     ]
 
 
@@ -90,8 +111,15 @@ def sample_response_api_trajectory():
         {
             "type": "assistant",
             "output": [
-                {"type": "message", "content": [{"type": "text", "text": "Let me check."}]},
-                {"type": "function_call", "name": "bash", "arguments": '{"command": "ls"}'},
+                {
+                    "type": "message",
+                    "content": [{"type": "text", "text": "Let me check."}],
+                },
+                {
+                    "type": "function_call",
+                    "name": "bash",
+                    "arguments": '{"command": "ls"}',
+                },
             ],
         },
     ]
@@ -254,7 +282,9 @@ async def test_trajectory_inspector_empty_trajectory():
 
 async def test_trajectory_inspector_invalid_file(temp_trajectory_files):
     """Test inspector behavior with invalid JSON file."""
-    invalid_file = [f for f in temp_trajectory_files if f.name == "invalid.traj.json"][0]
+    invalid_file = [f for f in temp_trajectory_files if f.name == "invalid.traj.json"][
+        0
+    ]
 
     # Mock notify to capture error messages
     app = TrajectoryInspector([invalid_file])
@@ -268,7 +298,10 @@ async def test_trajectory_inspector_invalid_file(temp_trajectory_files):
 
 
 def test_trajectory_inspector_load_trajectory_formats(
-    sample_simple_trajectory, sample_swebench_trajectory, sample_toolcall_trajectory, sample_response_api_trajectory
+    sample_simple_trajectory,
+    sample_swebench_trajectory,
+    sample_toolcall_trajectory,
+    sample_response_api_trajectory,
 ):
     """Test loading different trajectory formats."""
     with tempfile.TemporaryDirectory() as temp_dir:
@@ -375,7 +408,10 @@ def test_trajectory_inspector_binding_labels():
 def test_main_no_reasoning_flag(mock_run, temp_trajectory_files):
     """Test that --no-reasoning passes show_reasoning=False to TrajectoryInspector."""
     valid_file = temp_trajectory_files[0]
-    with patch("minisweagent.run.utilities.inspector.TrajectoryInspector.__init__", return_value=None) as mock_init:
+    with patch(
+        "minisweagent.run.utilities.inspector.TrajectoryInspector.__init__",
+        return_value=None,
+    ) as mock_init:
         main(str(valid_file), reasoning=False)
         mock_init.assert_called_once_with([valid_file], show_reasoning=False)
         mock_run.assert_called_once()
@@ -386,7 +422,11 @@ def sample_reasoning_trajectory():
     """Sample trajectory with reasoning_content on an assistant message."""
     return [
         {"role": "user", "content": "Think about this."},
-        {"role": "assistant", "content": "My answer.", "reasoning_content": "Let me think..."},
+        {
+            "role": "assistant",
+            "content": "My answer.",
+            "reasoning_content": "Let me think...",
+        },
     ]
 
 
@@ -491,8 +531,18 @@ def sample_ansi_trajectory():
             {
                 "role": "assistant",
                 "content": None,
-                "tool_calls": [{"id": "1", "function": {"name": "bash", "arguments": '{"command": "./executable"}'}}],
-                "extra": {"actions": [{"command": "./executable", "tool_call_id": "1"}]},
+                "tool_calls": [
+                    {
+                        "id": "1",
+                        "function": {
+                            "name": "bash",
+                            "arguments": '{"command": "./executable"}',
+                        },
+                    }
+                ],
+                "extra": {
+                    "actions": [{"command": "./executable", "tool_call_id": "1"}]
+                },
             },
             {
                 "role": "tool",

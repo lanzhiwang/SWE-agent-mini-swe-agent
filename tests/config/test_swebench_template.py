@@ -35,7 +35,9 @@ def test_observation_template_short_output():
     template = Template(template_str, undefined=StrictUndefined)
 
     # Create mock output with short content
-    output = MockOutput(returncode=0, output="Success! Operation completed.\nWarning: minor issue")
+    output = MockOutput(
+        returncode=0, output="Success! Operation completed.\nWarning: minor issue"
+    )
 
     # Render the template
     result = template.render(output=output)

@@ -1,5 +1,4 @@
 # Default config for ProgramBench inference.
-
 agent:
   wall_time_limit_seconds: 21600
   system_template: |

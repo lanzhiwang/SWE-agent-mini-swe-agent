@@ -30,7 +30,9 @@ class OpenRouterModelConfig(BaseModel):
     """Max input tokens (used for context management). Looked up with OpenRouter's models API if not set."""
     set_cache_control: Literal["default_end"] | None = None
     """Set explicit cache control markers, for example for Anthropic models"""
-    cost_tracking: Literal["default", "ignore_errors"] = os.getenv("MSWEA_COST_TRACKING", "default")
+    cost_tracking: Literal["default", "ignore_errors"] = os.getenv(
+        "MSWEA_COST_TRACKING", "default"
+    )
     """Cost tracking mode for this model. Can be "default" or "ignore_errors" (ignore errors/missing cost info)"""
     format_error_template: str = "{{ error }}"
     """Template used when the LM's output is not in the expected format."""
@@ -56,7 +58,10 @@ class OpenRouterRateLimitError(Exception):
 
 
 class OpenRouterModel:
-    abort_exceptions: list[type[Exception]] = [OpenRouterAuthenticationError, KeyboardInterrupt]
+    abort_exceptions: list[type[Exception]] = [
+        OpenRouterAuthenticationError,
+        KeyboardInterrupt,
+    ]
     query_text_kwargs: dict[str, Any] = {"tool_choice": "none"}
     """Extra API arguments for `query_text`. Tools stay declared (needed for tool call history), but cannot be called."""
 
@@ -72,9 +77,13 @@ class OpenRouterModel:
             return self.config.context_window
         try:
             response = requests.get(
-                f"https://openrouter.ai/api/v1/models/{self.config.model_name}/endpoints", timeout=60
+                f"https://openrouter.ai/api/v1/models/{self.config.model_name}/endpoints",
+                timeout=60,
             )
-            return max(x.get("max_prompt_tokens") or x["context_length"] for x in response.json()["data"]["endpoints"])
+            return max(
+                x.get("max_prompt_tokens") or x["context_length"]
+                for x in response.json()["data"]["endpoints"]
+            )
         except Exception as e:
             raise ValueError("Please set `model.context_window`.") from e
 
@@ -93,7 +102,9 @@ class OpenRouterModel:
         }
 
         try:
-            response = requests.post(self._api_url, headers=headers, data=json.dumps(payload), timeout=60)
+            response = requests.post(
+                self._api_url, headers=headers, data=json.dumps(payload), timeout=60
+            )
             response.raise_for_status()
             return response.json()
         except requests.exceptions.HTTPError as e:
@@ -103,7 +114,9 @@ class OpenRouterModel:
             elif response.status_code == 429:
                 raise OpenRouterRateLimitError("Rate limit exceeded") from e
             else:
-                raise OpenRouterAPIError(f"HTTP {response.status_code}: {response.text}") from e
+                raise OpenRouterAPIError(
+                    f"HTTP {response.status_code}: {response.text}"
+                ) from e
         except requests.exceptions.RequestException as e:
             raise OpenRouterAPIError(f"Request failed: {e}") from e
 
@@ -115,7 +128,9 @@ class OpenRouterModel:
     def query(self, messages: list[dict[str, str]], **kwargs) -> dict:
         for attempt in retry(logger=logger, abort_exceptions=self.abort_exceptions):
             with attempt:
-                response = self._query(self._prepare_messages_for_api(messages), **kwargs)
+                response = self._query(
+                    self._prepare_messages_for_api(messages), **kwargs
+                )
                 self._validate_response(response)
         cost_output = self._calculate_cost(response)
         GLOBAL_MODEL_STATS.add(cost_output["cost"])
@@ -139,7 +154,9 @@ class OpenRouterModel:
         """Query the model for a plain text reply without parsing actions (used for context compaction)."""
         for attempt in retry(logger=logger, abort_exceptions=self.abort_exceptions):
             with attempt:
-                response = self._query(self._prepare_messages_for_api(messages), **self.query_text_kwargs)
+                response = self._query(
+                    self._prepare_messages_for_api(messages), **self.query_text_kwargs
+                )
                 self._validate_response(response)
         cost_output = self._calculate_cost(response)
         GLOBAL_MODEL_STATS.add(cost_output["cost"])
@@ -165,7 +182,9 @@ class OpenRouterModel:
         if cost <= 0.0:
             # OpenRouter sometimes reports cost 0 for billed calls (e.g. BYOK), but tracks
             # the actual spend in usage.cost_details.upstream_inference_cost.
-            upstream_cost = (usage.get("cost_details") or {}).get("upstream_inference_cost") or 0.0
+            upstream_cost = (usage.get("cost_details") or {}).get(
+                "upstream_inference_cost"
+            ) or 0.0
             if upstream_cost > 0.0:
                 logger.warning(
                     f"OpenRouter reported cost {cost} for model {self.config.model_name}, but "
@@ -189,7 +208,9 @@ class OpenRouterModel:
         return parse_toolcall_actions(
             tool_calls,
             format_error_template=self.config.format_error_template,
-            template_kwargs={"finish_reason": response["choices"][0].get("finish_reason")},
+            template_kwargs={
+                "finish_reason": response["choices"][0].get("finish_reason")
+            },
         )
 
     def format_message(self, **kwargs) -> dict:

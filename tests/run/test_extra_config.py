@@ -3,12 +3,21 @@ from unittest.mock import patch
 
 import pytest
 
-from minisweagent.run.utilities.config import app, configure_if_first_time, edit, set, setup, unset
+from minisweagent.run.utilities.config import (
+    app,
+    configure_if_first_time,
+    edit,
+    set,
+    setup,
+    unset,
+)
 
 
 @pytest.fixture(autouse=True)
 def no_reload(monkeypatch):
-    monkeypatch.setattr("minisweagent.run.utilities.config._reload_config", lambda: None)
+    monkeypatch.setattr(
+        "minisweagent.run.utilities.config._reload_config", lambda: None
+    )
 
 
 class TestConfigSetup:
@@ -23,7 +32,11 @@ class TestConfigSetup:
             patch("minisweagent.run.utilities.config.prompt") as mock_prompt,
             patch("minisweagent.run.utilities.config.console.print"),
         ):
-            mock_prompt.side_effect = ["anthropic/claude-sonnet-4-5-20250929", "ANTHROPIC_API_KEY", "sk-test123"]
+            mock_prompt.side_effect = [
+                "anthropic/claude-sonnet-4-5-20250929",
+                "ANTHROPIC_API_KEY",
+                "sk-test123",
+            ]
 
             setup()
 
@@ -80,10 +93,20 @@ class TestConfigSetup:
             patch("minisweagent.run.utilities.config.global_config_file", config_file),
             patch("minisweagent.run.utilities.config.prompt") as mock_prompt,
             patch("minisweagent.run.utilities.config.console.print"),
-            patch.dict(os.environ, {"MSWEA_MODEL_NAME": "existing-model", "ANTHROPIC_API_KEY": "existing-key"}),
+            patch.dict(
+                os.environ,
+                {
+                    "MSWEA_MODEL_NAME": "existing-model",
+                    "ANTHROPIC_API_KEY": "existing-key",
+                },
+            ),
         ):
             # When prompted, user accepts defaults (existing values)
-            mock_prompt.side_effect = ["existing-model", "ANTHROPIC_API_KEY", "existing-key"]
+            mock_prompt.side_effect = [
+                "existing-model",
+                "ANTHROPIC_API_KEY",
+                "existing-key",
+            ]
 
             setup()
 
@@ -252,7 +275,9 @@ class TestConfigUnset:
     def test_unset_with_argument_provided(self, tmp_path):
         """Test unset command when key is provided as argument."""
         config_file = tmp_path / ".env"
-        config_file.write_text("MSWEA_MODEL_NAME='gpt-4'\nOPENAI_API_KEY='sk-test123'\n")
+        config_file.write_text(
+            "MSWEA_MODEL_NAME='gpt-4'\nOPENAI_API_KEY='sk-test123'\n"
+        )
 
         with patch("minisweagent.run.utilities.config.global_config_file", config_file):
             unset("MSWEA_MODEL_NAME")
@@ -284,7 +309,9 @@ class TestConfigUnset:
     def test_unset_existing_key(self, tmp_path):
         """Test unsetting an existing key (legacy test for compatibility)."""
         config_file = tmp_path / ".env"
-        config_file.write_text("MSWEA_MODEL_NAME='gpt-4'\nOPENAI_API_KEY='sk-test123'\n")
+        config_file.write_text(
+            "MSWEA_MODEL_NAME='gpt-4'\nOPENAI_API_KEY='sk-test123'\n"
+        )
 
         with patch("minisweagent.run.utilities.config.global_config_file", config_file):
             unset("MSWEA_MODEL_NAME")
@@ -344,7 +371,9 @@ class TestConfigUnset:
     def test_unset_api_key_scenario(self, tmp_path):
         """Test unsetting an API key specifically."""
         config_file = tmp_path / ".env"
-        config_file.write_text("MSWEA_MODEL_NAME='gpt-4'\nOPENAI_API_KEY='sk-old-key'\nMSWEA_CONFIGURED='true'\n")
+        config_file.write_text(
+            "MSWEA_MODEL_NAME='gpt-4'\nOPENAI_API_KEY='sk-old-key'\nMSWEA_CONFIGURED='true'\n"
+        )
 
         with patch("minisweagent.run.utilities.config.global_config_file", config_file):
             unset("OPENAI_API_KEY")
@@ -458,7 +487,9 @@ class TestTyperAppIntegration:
     def test_unset_command_via_typer(self, tmp_path):
         """Test the unset command through the Typer app."""
         config_file = tmp_path / ".env"
-        config_file.write_text("OPENAI_API_KEY='sk-test-key'\nMSWEA_MODEL_NAME='gpt-4'\n")
+        config_file.write_text(
+            "OPENAI_API_KEY='sk-test-key'\nMSWEA_MODEL_NAME='gpt-4'\n"
+        )
 
         with patch("minisweagent.run.utilities.config.global_config_file", config_file):
             # Call the unset function directly (as the app would)

@@ -9,7 +9,10 @@ from minisweagent.models.portkey_model import PortkeyModel
 from minisweagent.models.portkey_response_model import PortkeyResponseAPIModel
 from minisweagent.models.requesty_model import RequestyModel
 
-PORTKEY_KWARGS = {"model_name": "@provider/model", "litellm_model_name_override": "mswea-test-model"}
+PORTKEY_KWARGS = {
+    "model_name": "@provider/model",
+    "litellm_model_name_override": "mswea-test-model",
+}
 
 
 @pytest.mark.parametrize(
@@ -26,8 +29,16 @@ def test_registry_context_window(tmp_path, monkeypatch, model_class, kwargs):
     registry.write_text(
         json.dumps(
             {
-                "mswea-test-model": {"max_input_tokens": 1234, "litellm_provider": "openai", "mode": "chat"},
-                "mswea-no-window-model": {"input_cost_per_token": 0, "litellm_provider": "openai", "mode": "chat"},
+                "mswea-test-model": {
+                    "max_input_tokens": 1234,
+                    "litellm_provider": "openai",
+                    "mode": "chat",
+                },
+                "mswea-no-window-model": {
+                    "input_cost_per_token": 0,
+                    "litellm_provider": "openai",
+                    "mode": "chat",
+                },
             }
         )
     )
@@ -41,7 +52,11 @@ def test_registry_context_window(tmp_path, monkeypatch, model_class, kwargs):
 @pytest.mark.parametrize(
     ("model_class", "model_name", "context_window"),
     [
-        (OpenRouterModel, "openai/gpt-5", 272_000),  # max prompt tokens, less than the 400k context length
+        (
+            OpenRouterModel,
+            "openai/gpt-5",
+            272_000,
+        ),  # max prompt tokens, less than the 400k context length
         (RequestyModel, "openai/gpt-4o-mini", 128_000),
     ],
 )
@@ -55,7 +70,12 @@ def test_api_context_window(model_class, model_name, context_window):
 
 def test_roulette_context_window():
     model_kwargs = [
-        {"model_name": "a", "model_class": "deterministic", "outputs": [], "context_window": 300},
+        {
+            "model_name": "a",
+            "model_class": "deterministic",
+            "outputs": [],
+            "context_window": 300,
+        },
         {
             "model_name": "b",
             "model_class": "minisweagent.models.test_models.DeterministicResponseAPIToolcallModel",

@@ -52,7 +52,11 @@ def finish_reason_from_responses_api(response) -> str | None:
     status = _get(response, "status")
     if status != "incomplete":
         return status
-    return "length" if _get(_get(response, "incomplete_details"), "reason") == "max_output_tokens" else status
+    return (
+        "length"
+        if _get(_get(response, "incomplete_details"), "reason") == "max_output_tokens"
+        else status
+    )
 
 
 def output_text_from_responses_api(response) -> str:
@@ -81,10 +85,14 @@ def parse_toolcall_actions_response(
     template_kwargs = template_kwargs or {}
     tool_calls = []
     for item in output:
-        item_type = item.get("type") if isinstance(item, dict) else getattr(item, "type", None)
+        item_type = (
+            item.get("type") if isinstance(item, dict) else getattr(item, "type", None)
+        )
         if item_type == "function_call":
             tool_calls.append(
-                item.model_dump() if hasattr(item, "model_dump") else dict(item) if not isinstance(item, dict) else item
+                item.model_dump()
+                if hasattr(item, "model_dump")
+                else dict(item) if not isinstance(item, dict) else item
             )
     if not tool_calls:
         error_text = Template(format_error_template, undefined=StrictUndefined).render(
@@ -107,11 +115,21 @@ def parse_toolcall_actions_response(
         if not isinstance(args, dict) or "command" not in args:
             error_msg += "Missing 'command' argument in bash tool call."
         if error_msg:
-            error_text = Template(format_error_template, undefined=StrictUndefined).render(
-                error=error_msg.strip(), actions=[], has_tool_calls=True, **template_kwargs
+            error_text = Template(
+                format_error_template, undefined=StrictUndefined
+            ).render(
+                error=error_msg.strip(),
+                actions=[],
+                has_tool_calls=True,
+                **template_kwargs,
             )
             raise FormatError(_format_error_message(error_text))
-        actions.append({"command": args["command"], "tool_call_id": tool_call.get("call_id") or tool_call.get("id")})
+        actions.append(
+            {
+                "command": args["command"],
+                "tool_call_id": tool_call.get("call_id") or tool_call.get("id"),
+            }
+        )
     return actions
 
 
@@ -124,7 +142,11 @@ def format_toolcall_observation_messages(
     multimodal_regex: str = "",
 ) -> list[dict]:
     """Format execution outputs into function_call_output messages for Responses API."""
-    not_executed = {"output": "", "returncode": -1, "exception_info": "action was not executed"}
+    not_executed = {
+        "output": "",
+        "returncode": -1,
+        "exception_info": "action was not executed",
+    }
     padded_outputs = outputs + [not_executed] * (len(actions) - len(outputs))
     results = []
     for action, output in zip(actions, padded_outputs):

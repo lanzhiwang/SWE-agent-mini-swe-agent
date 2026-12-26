@@ -22,7 +22,9 @@ def get_agent_class(spec: str) -> type[Agent]:
         raise ValueError(msg)
 
 
-def get_agent(model: Model, env: Environment, config: dict, *, default_type: str = "") -> Agent:
+def get_agent(
+    model: Model, env: Environment, config: dict, *, default_type: str = ""
+) -> Agent:
     config = copy.deepcopy(config)
     agent_class = get_agent_class(config.pop("agent_class", default_type))
     return agent_class(model, env, **config)

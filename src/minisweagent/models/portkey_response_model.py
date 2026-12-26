@@ -36,7 +36,9 @@ class PortkeyResponseAPIModelConfig(BaseModel):
     """Max input tokens (used for context management). Looked up in LiteLLM's model registry if not set."""
     litellm_model_registry: Path | str | None = os.getenv("LITELLM_MODEL_REGISTRY_PATH")
     litellm_model_name_override: str = ""
-    cost_tracking: Literal["default", "ignore_errors"] = os.getenv("MSWEA_COST_TRACKING", "default")
+    cost_tracking: Literal["default", "ignore_errors"] = os.getenv(
+        "MSWEA_COST_TRACKING", "default"
+    )
     format_error_template: str = "{{ error }}"
     observation_template: str = (
         "{% if output.exception_info %}<exception>{{output.exception_info}}</exception>\n{% endif %}"
@@ -56,8 +58,13 @@ class PortkeyResponseAPIModel:
 
     def __init__(self, **kwargs):
         self.config = PortkeyResponseAPIModelConfig(**kwargs)
-        if self.config.litellm_model_registry and Path(self.config.litellm_model_registry).is_file():
-            litellm.utils.register_model(json.loads(Path(self.config.litellm_model_registry).read_text()))
+        if (
+            self.config.litellm_model_registry
+            and Path(self.config.litellm_model_registry).is_file()
+        ):
+            litellm.utils.register_model(
+                json.loads(Path(self.config.litellm_model_registry).read_text())
+            )
 
         self._api_key = os.getenv("PORTKEY_API_KEY")
         if not self._api_key:
@@ -79,7 +86,9 @@ class PortkeyResponseAPIModel:
         """Max input tokens: `config.context_window`, else from LiteLLM's model registry."""
         try:
             name = self.config.litellm_model_name_override or self.config.model_name
-            return self.config.context_window or int(litellm.get_model_info(name)["max_input_tokens"])
+            return self.config.context_window or int(
+                litellm.get_model_info(name)["max_input_tokens"]
+            )
         except Exception as e:
             raise ValueError("Please set `model.context_window`.") from e
 
@@ -87,14 +96,20 @@ class PortkeyResponseAPIModel:
         """Query the model for a plain text reply without parsing actions (used for context compaction)."""
         for attempt in retry(logger=logger, abort_exceptions=self.abort_exceptions):
             with attempt:
-                response = self._query(self._prepare_messages_for_api(messages), tool_choice="none")
+                response = self._query(
+                    self._prepare_messages_for_api(messages), tool_choice="none"
+                )
         cost_output = self._calculate_cost(response)
         GLOBAL_MODEL_STATS.add(cost_output["cost"])
         return {
             "role": "assistant",
             "content": output_text_from_responses_api(response),
             "extra": {
-                "response": response.model_dump() if hasattr(response, "model_dump") else dict(response),
+                "response": (
+                    response.model_dump()
+                    if hasattr(response, "model_dump")
+                    else dict(response)
+                ),
                 **cost_output,
                 "timestamp": time.time(),
             },
@@ -125,7 +140,9 @@ class PortkeyResponseAPIModel:
     def query(self, messages: list[dict[str, str]], **kwargs) -> dict:
         for attempt in retry(logger=logger, abort_exceptions=self.abort_exceptions):
             with attempt:
-                response = self._query(self._prepare_messages_for_api(messages), **kwargs)
+                response = self._query(
+                    self._prepare_messages_for_api(messages), **kwargs
+                )
         cost_output = self._calculate_cost(response)
         GLOBAL_MODEL_STATS.add(cost_output["cost"])
         try:
@@ -136,12 +153,16 @@ class PortkeyResponseAPIModel:
             # Inner try: if serialization itself fails, repr() guarantees the key is always set.
             try:
                 e.messages[0]["extra"]["response"] = (
-                    response.model_dump(mode="json") if hasattr(response, "model_dump") else dict(response)
+                    response.model_dump(mode="json")
+                    if hasattr(response, "model_dump")
+                    else dict(response)
                 )
             except Exception:
                 e.messages[0]["extra"]["response"] = repr(response)
             raise
-        message = response.model_dump() if hasattr(response, "model_dump") else dict(response)
+        message = (
+            response.model_dump() if hasattr(response, "model_dump") else dict(response)
+        )
         message["extra"] = {
             "actions": actions,
             **cost_output,
@@ -151,17 +172,24 @@ class PortkeyResponseAPIModel:
 
     def _parse_actions(self, response) -> list[dict]:
         """Parse tool calls from the response API response."""
-        output = response.output if hasattr(response, "output") else response.get("output", [])
+        output = (
+            response.output
+            if hasattr(response, "output")
+            else response.get("output", [])
+        )
         return parse_toolcall_actions_response(
             output,
             format_error_template=self.config.format_error_template,
-            template_kwargs={"finish_reason": finish_reason_from_responses_api(response)},
+            template_kwargs={
+                "finish_reason": finish_reason_from_responses_api(response)
+            },
         )
 
     def _calculate_cost(self, response) -> dict[str, float]:
         try:
             cost = litellm.completion_cost(
-                response, model=self.config.litellm_model_name_override or self.config.model_name
+                response,
+                model=self.config.litellm_model_name_override or self.config.model_name,
             )
             assert cost > 0.0, f"Cost is not positive: {cost}"
         except Exception as e:
@@ -178,7 +206,11 @@ class PortkeyResponseAPIModel:
         role = kwargs.get("role", "user")
         content = kwargs.get("content", "")
         extra = kwargs.get("extra")
-        content_items = [{"type": "input_text", "text": content}] if isinstance(content, str) else content
+        content_items = (
+            [{"type": "input_text", "text": content}]
+            if isinstance(content, str)
+            else content
+        )
         msg = {"type": "message", "role": role, "content": content_items}
         if extra:
             msg["extra"] = extra

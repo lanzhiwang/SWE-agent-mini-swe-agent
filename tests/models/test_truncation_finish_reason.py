@@ -36,7 +36,10 @@ class TestFinishReasonFromResponsesApi:
         assert finish_reason_from_responses_api(response) != "length"
 
     def test_incomplete_max_output_tokens_maps_to_length_dict(self):
-        response = {"status": "incomplete", "incomplete_details": {"reason": "max_output_tokens"}}
+        response = {
+            "status": "incomplete",
+            "incomplete_details": {"reason": "max_output_tokens"},
+        }
         assert finish_reason_from_responses_api(response) == "length"
 
     def test_incomplete_max_output_tokens_maps_to_length_obj(self):
@@ -47,7 +50,10 @@ class TestFinishReasonFromResponsesApi:
         assert finish_reason_from_responses_api(_Resp()) == "length"
 
     def test_incomplete_other_reason_is_not_length(self):
-        response = {"status": "incomplete", "incomplete_details": {"reason": "content_filter"}}
+        response = {
+            "status": "incomplete",
+            "incomplete_details": {"reason": "content_filter"},
+        }
         assert finish_reason_from_responses_api(response) != "length"
 
 
@@ -65,7 +71,11 @@ class TestRegexActionsTemplateKwargs:
 
     def test_without_template_kwargs_still_works(self):
         with pytest.raises(FormatError) as exc:
-            parse_regex_actions("nope", action_regex=r"```bash\n(.*?)\n```", format_error_template="{{ error }}")
+            parse_regex_actions(
+                "nope",
+                action_regex=r"```bash\n(.*?)\n```",
+                format_error_template="{{ error }}",
+            )
         assert "found 0" in exc.value.messages[0]["content"]
 
 
@@ -73,7 +83,9 @@ class TestResponseActionsTemplateKwargs:
     def test_finish_reason_reported_on_no_tool_calls(self):
         with pytest.raises(FormatError) as exc:
             parse_toolcall_actions_response(
-                [], format_error_template=_TEMPLATE, template_kwargs={"finish_reason": "length"}
+                [],
+                format_error_template=_TEMPLATE,
+                template_kwargs={"finish_reason": "length"},
             )
         assert exc.value.messages[0]["content"][0]["text"] == "cut off"
 
@@ -95,7 +107,9 @@ class TestHasToolCallsDistinction:
     def test_empty_payload_with_tool_calls_reason_reports_truncation(self):
         with pytest.raises(FormatError) as exc:
             parse_toolcall_actions(
-                [], format_error_template=_TOOLCALL_TEMPLATE, template_kwargs={"finish_reason": "tool_calls"}
+                [],
+                format_error_template=_TOOLCALL_TEMPLATE,
+                template_kwargs={"finish_reason": "tool_calls"},
             )
         assert exc.value.messages[0]["content"] == "cut off"
 
@@ -113,7 +127,14 @@ class TestHasToolCallsDistinction:
         # the Responses API parser shares these templates, so it must supply has_tool_calls too
         with pytest.raises(FormatError) as exc:
             parse_toolcall_actions_response(
-                [{"type": "function_call", "call_id": "c1", "name": "shell", "arguments": "{}"}],
+                [
+                    {
+                        "type": "function_call",
+                        "call_id": "c1",
+                        "name": "shell",
+                        "arguments": "{}",
+                    }
+                ],
                 format_error_template=_TOOLCALL_TEMPLATE,
                 template_kwargs={"finish_reason": "tool_calls"},
             )

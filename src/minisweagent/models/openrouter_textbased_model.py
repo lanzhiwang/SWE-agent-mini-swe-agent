@@ -10,7 +10,10 @@ from minisweagent.models.openrouter_model import (
     OpenRouterModelConfig,
     OpenRouterRateLimitError,
 )
-from minisweagent.models.utils.actions_text import format_observation_messages, parse_regex_actions
+from minisweagent.models.utils.actions_text import (
+    format_observation_messages,
+    parse_regex_actions,
+)
 
 logger = logging.getLogger("openrouter_textbased_model")
 
@@ -45,7 +48,9 @@ class OpenRouterTextbasedModel(OpenRouterModel):
         }
 
         try:
-            response = requests.post(self._api_url, headers=headers, data=json.dumps(payload), timeout=60)
+            response = requests.post(
+                self._api_url, headers=headers, data=json.dumps(payload), timeout=60
+            )
             response.raise_for_status()
             return response.json()
         except requests.exceptions.HTTPError as e:
@@ -55,7 +60,9 @@ class OpenRouterTextbasedModel(OpenRouterModel):
             elif response.status_code == 429:
                 raise OpenRouterRateLimitError("Rate limit exceeded") from e
             else:
-                raise OpenRouterAPIError(f"HTTP {response.status_code}: {response.text}") from e
+                raise OpenRouterAPIError(
+                    f"HTTP {response.status_code}: {response.text}"
+                ) from e
         except requests.exceptions.RequestException as e:
             raise OpenRouterAPIError(f"Request failed: {e}") from e
 
@@ -66,7 +73,9 @@ class OpenRouterTextbasedModel(OpenRouterModel):
             content,
             action_regex=self.config.action_regex,
             format_error_template=self.config.format_error_template,
-            template_kwargs={"finish_reason": response["choices"][0].get("finish_reason")},
+            template_kwargs={
+                "finish_reason": response["choices"][0].get("finish_reason")
+            },
         )
 
     def format_observation_messages(

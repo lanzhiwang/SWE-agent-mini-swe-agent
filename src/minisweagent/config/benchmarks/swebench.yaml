@@ -111,7 +111,6 @@ agent:
     </instructions>
   step_limit: 250
   cost_limit: 3.
-
 environment:
   cwd: "/testbed"
   timeout: 60
@@ -126,7 +125,6 @@ environment:
     # image's `conda activate testbed` runs (else commands use the base env, no testbed).
     BASH_ENV: /root/.bashrc
   environment_class: docker
-
 model:
   observation_template: |
     {% if output.exception_info -%}

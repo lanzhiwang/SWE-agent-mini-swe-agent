@@ -19,7 +19,11 @@ def recursive_merge(*dictionaries: dict | None) -> dict:
         for key, value in d.items():
             if value is UNSET:
                 continue
-            if key in result and isinstance(result[key], dict) and isinstance(value, dict):
+            if (
+                key in result
+                and isinstance(result[key], dict)
+                and isinstance(value, dict)
+            ):
                 result[key] = recursive_merge(result[key], value)
             elif isinstance(value, dict):
                 # Recursively merge dict values to filter out nested UNSET values

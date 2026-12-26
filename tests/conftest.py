@@ -46,7 +46,11 @@ def _get_container_executable() -> str | None:
         try:
             subprocess.run([exe, "version"], capture_output=True, check=True, timeout=5)
             return exe
-        except (subprocess.CalledProcessError, FileNotFoundError, subprocess.TimeoutExpired):
+        except (
+            subprocess.CalledProcessError,
+            FileNotFoundError,
+            subprocess.TimeoutExpired,
+        ):
             continue
     return None
 
@@ -84,7 +88,10 @@ def get_test_data(trajectory_name: str) -> dict[str, list[str]]:
         elif message["role"] == "user":
             expected_observations.append(message["content"])
 
-    return {"model_responses": model_responses, "expected_observations": expected_observations}
+    return {
+        "model_responses": model_responses,
+        "expected_observations": expected_observations,
+    }
 
 
 def normalize_outputs(s: str) -> str:
@@ -96,7 +103,9 @@ def normalize_outputs(s: str) -> str:
     return "\n".join(line.rstrip() for line in s.strip().split("\n"))
 
 
-def assert_observations_match(expected_observations: list[str], messages: list[dict]) -> None:
+def assert_observations_match(
+    expected_observations: list[str], messages: list[dict]
+) -> None:
     """Compare expected observations with actual observations from agent messages
 
     Args:
@@ -111,17 +120,19 @@ def assert_observations_match(expected_observations: list[str], messages: list[d
         assert messages[user_message_index]["role"] in ("user", "exit")
         actual_observations.append(messages[user_message_index]["content"])
 
-    assert len(actual_observations) == len(expected_observations), (
-        f"Expected {len(expected_observations)} observations, got {len(actual_observations)}"
-    )
+    assert len(actual_observations) == len(
+        expected_observations
+    ), f"Expected {len(expected_observations)} observations, got {len(actual_observations)}"
 
-    for i, (expected_observation, actual_observation) in enumerate(zip(expected_observations, actual_observations)):
+    for i, (expected_observation, actual_observation) in enumerate(
+        zip(expected_observations, actual_observations)
+    ):
         normalized_actual = normalize_outputs(actual_observation)
         normalized_expected = normalize_outputs(expected_observation)
 
-        assert normalized_actual == normalized_expected, (
-            f"Step {i + 1} observation mismatch:\nExpected: {repr(normalized_expected)}\nActual: {repr(normalized_actual)}"
-        )
+        assert (
+            normalized_actual == normalized_expected
+        ), f"Step {i + 1} observation mismatch:\nExpected: {repr(normalized_expected)}\nActual: {repr(normalized_actual)}"
 
 
 @pytest.fixture

@@ -60,7 +60,10 @@ class RequestyRateLimitError(Exception):
 
 
 class RequestyModel:
-    abort_exceptions: list[type[Exception]] = [RequestyAuthenticationError, KeyboardInterrupt]
+    abort_exceptions: list[type[Exception]] = [
+        RequestyAuthenticationError,
+        KeyboardInterrupt,
+    ]
 
     def __init__(self, **kwargs):
         self.config = RequestyModelConfig(**kwargs)
@@ -73,8 +76,16 @@ class RequestyModel:
         if self.config.context_window:
             return self.config.context_window
         try:
-            models = requests.get("https://router.requesty.ai/v1/models", timeout=60).json()["data"]
-            return int(next(m["context_window"] for m in models if m["id"] == self.config.model_name))
+            models = requests.get(
+                "https://router.requesty.ai/v1/models", timeout=60
+            ).json()["data"]
+            return int(
+                next(
+                    m["context_window"]
+                    for m in models
+                    if m["id"] == self.config.model_name
+                )
+            )
         except Exception as e:
             raise ValueError("Please set `model.context_window`.") from e
 
@@ -94,7 +105,9 @@ class RequestyModel:
         }
 
         try:
-            response = requests.post(self._api_url, headers=headers, data=json.dumps(payload), timeout=60)
+            response = requests.post(
+                self._api_url, headers=headers, data=json.dumps(payload), timeout=60
+            )
             response.raise_for_status()
             return response.json()
         except requests.exceptions.HTTPError as e:
@@ -104,7 +117,9 @@ class RequestyModel:
             elif response.status_code == 429:
                 raise RequestyRateLimitError("Rate limit exceeded") from e
             else:
-                raise RequestyAPIError(f"HTTP {response.status_code}: {response.text}") from e
+                raise RequestyAPIError(
+                    f"HTTP {response.status_code}: {response.text}"
+                ) from e
         except requests.exceptions.RequestException as e:
             raise RequestyAPIError(f"Request failed: {e}") from e
 
@@ -116,7 +131,9 @@ class RequestyModel:
     def query(self, messages: list[dict[str, str]], **kwargs) -> dict:
         for attempt in retry(logger=logger, abort_exceptions=self.abort_exceptions):
             with attempt:
-                response = self._query(self._prepare_messages_for_api(messages), **kwargs)
+                response = self._query(
+                    self._prepare_messages_for_api(messages), **kwargs
+                )
         cost_output = self._calculate_cost(response)
         GLOBAL_MODEL_STATS.add(cost_output["cost"])
         try:
@@ -139,7 +156,9 @@ class RequestyModel:
         """Query the model for a plain text reply without parsing actions (used for context compaction)."""
         for attempt in retry(logger=logger, abort_exceptions=self.abort_exceptions):
             with attempt:
-                response = self._query(self._prepare_messages_for_api(messages), tool_choice="none")
+                response = self._query(
+                    self._prepare_messages_for_api(messages), tool_choice="none"
+                )
         cost_output = self._calculate_cost(response)
         GLOBAL_MODEL_STATS.add(cost_output["cost"])
         return {
@@ -165,7 +184,9 @@ class RequestyModel:
         return parse_toolcall_actions(
             tool_calls,
             format_error_template=self.config.format_error_template,
-            template_kwargs={"finish_reason": response["choices"][0].get("finish_reason")},
+            template_kwargs={
+                "finish_reason": response["choices"][0].get("finish_reason")
+            },
         )
 
     def format_message(self, **kwargs) -> dict:

@@ -60,7 +60,9 @@ class CompactContext:
         if tokens is None or tokens < self.config.threshold * context_window:
             return messages
         agent.logger.info(f"Context at ~{tokens}/{context_window} tokens, compacting")
-        request = agent.model.format_message(role="user", content=agent._render_template(self.config.prompt_template))
+        request = agent.model.format_message(
+            role="user", content=agent._render_template(self.config.prompt_template)
+        )
         response = agent.model.query_text([*messages, request])
         agent.n_calls += 1
         agent.cost += response.get("extra", {}).get("cost", 0.0)
@@ -70,7 +72,9 @@ class CompactContext:
         agent.add_messages(
             agent.model.format_message(
                 role="user",
-                content=agent._render_template(self.config.summary_template, summary=summary),
+                content=agent._render_template(
+                    self.config.summary_template, summary=summary
+                ),
                 extra={
                     "compaction": {
                         "replaced_messages": [self.start, len(agent.messages)],
@@ -85,4 +89,8 @@ class CompactContext:
         return agent.messages[:N_PRESERVED_MESSAGES] + agent.messages[self.start :]
 
     def serialize(self) -> dict:
-        return {"info": {"context": {"start": self.start, "n_compactions": self.n_compactions}}}
+        return {
+            "info": {
+                "context": {"start": self.start, "n_compactions": self.n_compactions}
+            }
+        }

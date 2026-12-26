@@ -6,7 +6,9 @@ from pydantic import BaseModel
 
 from minisweagent.models import GLOBAL_MODEL_STATS
 from minisweagent.models.utils.actions_text import format_observation_messages
-from minisweagent.models.utils.actions_toolcall import format_toolcall_observation_messages
+from minisweagent.models.utils.actions_toolcall import (
+    format_toolcall_observation_messages,
+)
 from minisweagent.models.utils.actions_toolcall_response import (
     format_toolcall_observation_messages as format_response_api_observation_messages,
 )
@@ -28,7 +30,9 @@ def make_output(content: str, actions: list[dict], cost: float = 1.0) -> dict:
     }
 
 
-def make_toolcall_output(content: str | None, tool_calls: list[dict], actions: list[dict]) -> dict:
+def make_toolcall_output(
+    content: str | None, tool_calls: list[dict], actions: list[dict]
+) -> dict:
     """Helper to create a toolcall output dict for DeterministicToolcallModel.
 
     Args:
@@ -54,7 +58,11 @@ def make_response_api_output(content: str | None, actions: list[dict]) -> dict:
     output_items = []
     if content:
         output_items.append(
-            {"type": "message", "role": "assistant", "content": [{"type": "output_text", "text": content}]}
+            {
+                "type": "message",
+                "role": "assistant",
+                "content": [{"type": "output_text", "text": content}],
+            }
         )
     for action in actions:
         output_items.append(
@@ -277,7 +285,11 @@ class DeterministicResponseAPIToolcallModel:
         role = kwargs.get("role", "user")
         content = kwargs.get("content", "")
         extra = kwargs.get("extra")
-        content_items = [{"type": "input_text", "text": content}] if isinstance(content, str) else content
+        content_items = (
+            [{"type": "input_text", "text": content}]
+            if isinstance(content, str)
+            else content
+        )
         msg: dict = {"type": "message", "role": role, "content": content_items}
         if extra:
             msg["extra"] = extra

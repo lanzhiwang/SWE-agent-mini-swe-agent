@@ -173,7 +173,6 @@ agent:
     </instructions>
   step_limit: 250
   cost_limit: 3.
-
 environment:
   cwd: "/testbed"
   timeout: 60
@@ -185,7 +184,6 @@ environment:
     PIP_PROGRESS_BAR: 'off'
     TQDM_DISABLE: '1'
   environment_class: docker
-
 model:
   model_class: litellm_textbased
   observation_template: |

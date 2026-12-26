@@ -28,7 +28,10 @@ def _messages_to_steps(messages: list[dict]) -> list[list[dict]]:
     current_step = []
     for message in messages:
         # Start new step with new tool uses
-        if message.get("extra", {}).get("actions") or message.get("role") == "assistant":
+        if (
+            message.get("extra", {}).get("actions")
+            or message.get("role") == "assistant"
+        ):
             steps.append(current_step)
             current_step = [message]
         else:
@@ -73,7 +76,11 @@ class BindingCommandProvider(Provider):
             desc = self.COMMAND_DESCRIPTIONS.get(binding.action, binding.description)
             score = matcher.match(desc)
             if score > 0:
-                yield Hit(score, matcher.highlight(desc), lambda b=binding: app.run_action(b.action))
+                yield Hit(
+                    score,
+                    matcher.highlight(desc),
+                    lambda b=binding: app.run_action(b.action),
+                )
 
 
 class TrajectoryInspector(App):
@@ -96,7 +103,8 @@ class TrajectoryInspector(App):
 
     def __init__(self, trajectory_files: list[Path], show_reasoning: bool = True):
         css_path = os.environ.get(
-            "MSWEA_INSPECTOR_STYLE_PATH", str(Path(__file__).parent.parent.parent / "config" / "inspector.tcss")
+            "MSWEA_INSPECTOR_STYLE_PATH",
+            str(Path(__file__).parent.parent.parent / "config" / "inspector.tcss"),
         )
         self.__class__.CSS = Path(css_path).read_text()
 
@@ -209,13 +217,20 @@ class TrajectoryInspector(App):
             role = message.get("role") or message.get("type") or "unknown"
             message_container.mount(Static(role.upper(), classes="message-header"))
             clean_str = content_str.replace("\x00", "")
-            message_container.mount(Static(Text.from_ansi(clean_str, no_wrap=False), classes="message-content"))
+            message_container.mount(
+                Static(
+                    Text.from_ansi(clean_str, no_wrap=False), classes="message-content"
+                )
+            )
             reasoning = message.get("reasoning_content")
             if reasoning and self.show_reasoning and role.lower() == "assistant":
                 clean_reasoning = reasoning.replace("\x00", "")
                 message_container.mount(Static("REASONING", classes="reasoning-header"))
                 message_container.mount(
-                    Static(Text.from_ansi(clean_reasoning, no_wrap=False), classes="reasoning-content")
+                    Static(
+                        Text.from_ansi(clean_reasoning, no_wrap=False),
+                        classes="reasoning-content",
+                    )
                 )
 
         self.title = (
@@ -258,7 +273,10 @@ class TrajectoryInspector(App):
             try:
                 subprocess.run(["jless", path])
             except FileNotFoundError:
-                self.notify("jless not found. Install with: `brew install jless`", severity="error")
+                self.notify(
+                    "jless not found. Install with: `brew install jless`",
+                    severity="error",
+                )
 
     def action_open_in_jless(self) -> None:
         """Open the current step's messages in jless."""
@@ -294,8 +312,12 @@ class TrajectoryInspector(App):
 
 @app.command(help=__doc__)
 def main(
-    path: str = typer.Argument(".", help="Directory to search for trajectory files or specific trajectory file"),
-    reasoning: bool = typer.Option(True, "--reasoning/--no-reasoning", help="Show reasoning content"),
+    path: str = typer.Argument(
+        ".", help="Directory to search for trajectory files or specific trajectory file"
+    ),
+    reasoning: bool = typer.Option(
+        True, "--reasoning/--no-reasoning", help="Show reasoning content"
+    ),
 ) -> None:
     path_obj = Path(path)
 

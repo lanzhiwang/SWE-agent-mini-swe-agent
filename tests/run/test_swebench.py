@@ -17,7 +17,9 @@ from minisweagent.run.benchmarks.swebench import (
 )
 
 
-def _make_model_from_fixture(text_outputs: list[str], cost_per_call: float = 1.0, **kwargs) -> DeterministicModel:
+def _make_model_from_fixture(
+    text_outputs: list[str], cost_per_call: float = 1.0, **kwargs
+) -> DeterministicModel:
     """Create a DeterministicModel from trajectory fixture data (raw text outputs)."""
 
     def parse_command(text: str) -> list[dict]:
@@ -25,7 +27,10 @@ def _make_model_from_fixture(text_outputs: list[str], cost_per_call: float = 1.0
         return [{"command": match.group(1)}] if match else []
 
     return DeterministicModel(
-        outputs=[make_output(text, parse_command(text), cost=cost_per_call) for text in text_outputs],
+        outputs=[
+            make_output(text, parse_command(text), cost=cost_per_call)
+            for text in text_outputs
+        ],
         cost_per_call=cost_per_call,
         **kwargs,
     )
@@ -40,7 +45,9 @@ def test_swebench_end_to_end(github_test_data, tmp_path, workers, container_exec
 
     with patch("minisweagent.run.benchmarks.swebench.get_model") as mock_get_model:
         # Use side_effect to create a new model instance for each worker
-        mock_get_model.side_effect = lambda **kwargs: _make_model_from_fixture(model_responses, cost_per_call=0.1)
+        mock_get_model.side_effect = lambda **kwargs: _make_model_from_fixture(
+            model_responses, cost_per_call=0.1
+        )
 
         main(
             subset="_test",
@@ -53,7 +60,9 @@ def test_swebench_end_to_end(github_test_data, tmp_path, workers, container_exec
             environment_class="docker",
         )
 
-    traj_file_path = package_dir.parent.parent / "tests" / "test_data" / "github_issue.traj.json"
+    traj_file_path = (
+        package_dir.parent.parent / "tests" / "test_data" / "github_issue.traj.json"
+    )
     trajectory = json.loads(traj_file_path.read_text())
 
     last_message = trajectory[-1]["content"]
@@ -86,7 +95,9 @@ def test_get_image_name_with_existing_image_name():
 def test_get_image_name_without_image_name():
     """Test get_image_name when image_name needs to be constructed"""
     instance = {"instance_id": "swe-agent__test-repo__1"}
-    expected = "docker.io/swebench/sweb.eval.x86_64.swe-agent_1776_test-repo_1776_1:latest"
+    expected = (
+        "docker.io/swebench/sweb.eval.x86_64.swe-agent_1776_test-repo_1776_1:latest"
+    )
     assert get_swebench_docker_image_name(instance) == expected
 
 
@@ -112,7 +123,9 @@ def test_get_sb_environment_runs_startup_command_as_dict():
     # The startup_command with {{instance_id}} tested the Jinja render as well.
     config = {"run": {"env_startup_command": "echo {{instance_id}}"}}
 
-    with patch("minisweagent.run.benchmarks.swebench.get_environment", return_value=fake_env):
+    with patch(
+        "minisweagent.run.benchmarks.swebench.get_environment", return_value=fake_env
+    ):
         get_sb_environment(config, instance)
 
     fake_env.execute.assert_called_once_with({"command": "echo repo1__test1"})
@@ -148,7 +161,11 @@ def test_get_sb_environment_sets_image_for_swerex_docker():
 
 def test_filter_instances_no_filters():
     """Test filter_instances with no filtering applied"""
-    instances = [{"instance_id": "repo1__test1"}, {"instance_id": "repo2__test2"}, {"instance_id": "repo3__test3"}]
+    instances = [
+        {"instance_id": "repo1__test1"},
+        {"instance_id": "repo2__test2"},
+        {"instance_id": "repo3__test3"},
+    ]
     result = filter_instances(instances, filter_spec="", slice_spec="")
     assert result == instances
 
@@ -170,7 +187,11 @@ def test_filter_instances_slice_only():
     """Test filter_instances with slice specification"""
     instances = [{"instance_id": f"repo{i}__test{i}"} for i in range(10)]
     result = filter_instances(instances, filter_spec="", slice_spec="2:5")
-    expected = [{"instance_id": "repo2__test2"}, {"instance_id": "repo3__test3"}, {"instance_id": "repo4__test4"}]
+    expected = [
+        {"instance_id": "repo2__test2"},
+        {"instance_id": "repo3__test3"},
+        {"instance_id": "repo4__test4"},
+    ]
     assert result == expected
 
 
@@ -208,11 +229,17 @@ def test_filter_instances_shuffle():
     """Test filter_instances with shuffle enabled produces deterministic results"""
     instances = [{"instance_id": f"repo{i:02d}__test{i}"} for i in range(10)]
     # Test that shuffle produces same result with same seed
-    result1 = filter_instances(instances.copy(), filter_spec="", slice_spec="", shuffle=True)
-    result2 = filter_instances(instances.copy(), filter_spec="", slice_spec="", shuffle=True)
+    result1 = filter_instances(
+        instances.copy(), filter_spec="", slice_spec="", shuffle=True
+    )
+    result2 = filter_instances(
+        instances.copy(), filter_spec="", slice_spec="", shuffle=True
+    )
     assert result1 == result2
     # Test that shuffled result is different from original order
-    result_no_shuffle = filter_instances(instances.copy(), filter_spec="", slice_spec="", shuffle=False)
+    result_no_shuffle = filter_instances(
+        instances.copy(), filter_spec="", slice_spec="", shuffle=False
+    )
     assert result1 != result_no_shuffle
 
 
@@ -313,8 +340,16 @@ def test_remove_from_preds_file_existing(tmp_path):
 
     # Create file with multiple instances
     initial_data = {
-        "instance1": {"model_name_or_path": "model1", "instance_id": "instance1", "model_patch": "result1"},
-        "instance2": {"model_name_or_path": "model2", "instance_id": "instance2", "model_patch": "result2"},
+        "instance1": {
+            "model_name_or_path": "model1",
+            "instance_id": "instance1",
+            "model_patch": "result1",
+        },
+        "instance2": {
+            "model_name_or_path": "model2",
+            "instance_id": "instance2",
+            "model_patch": "result2",
+        },
     }
     output_path.write_text(json.dumps(initial_data))
 
@@ -322,7 +357,13 @@ def test_remove_from_preds_file_existing(tmp_path):
     remove_from_preds_file(output_path, "instance1")
 
     result = json.loads(output_path.read_text())
-    expected = {"instance2": {"model_name_or_path": "model2", "instance_id": "instance2", "model_patch": "result2"}}
+    expected = {
+        "instance2": {
+            "model_name_or_path": "model2",
+            "instance_id": "instance2",
+            "model_patch": "result2",
+        }
+    }
     assert result == expected
 
 
@@ -330,7 +371,13 @@ def test_remove_from_preds_file_nonexistent_instance(tmp_path):
     """Test remove_from_preds_file with nonexistent instance"""
     output_path = tmp_path / "preds.json"
 
-    initial_data = {"instance1": {"model_name_or_path": "model1", "instance_id": "instance1", "model_patch": "result1"}}
+    initial_data = {
+        "instance1": {
+            "model_name_or_path": "model1",
+            "instance_id": "instance1",
+            "model_patch": "result1",
+        }
+    }
     output_path.write_text(json.dumps(initial_data))
 
     # Try to remove nonexistent instance
@@ -369,7 +416,9 @@ def test_redo_existing_false_skips_existing(github_test_data, tmp_path):
     preds_file.write_text(json.dumps(existing_data))
 
     with patch("minisweagent.run.benchmarks.swebench.get_model") as mock_get_model:
-        mock_get_model.side_effect = lambda **kwargs: _make_model_from_fixture(model_responses)
+        mock_get_model.side_effect = lambda **kwargs: _make_model_from_fixture(
+            model_responses
+        )
 
         main(
             subset="_test",
@@ -388,7 +437,9 @@ def test_redo_existing_false_skips_existing(github_test_data, tmp_path):
 
 
 @pytest.mark.slow
-def test_redo_existing_true_overwrites_existing(github_test_data, tmp_path, container_executable):
+def test_redo_existing_true_overwrites_existing(
+    github_test_data, tmp_path, container_executable
+):
     """Test that redo_existing=True processes instances even if they already have results"""
     model_responses = github_test_data["model_responses"]
 
@@ -404,7 +455,9 @@ def test_redo_existing_true_overwrites_existing(github_test_data, tmp_path, cont
     preds_file.write_text(json.dumps(existing_data))
 
     with patch("minisweagent.run.benchmarks.swebench.get_model") as mock_get_model:
-        mock_get_model.side_effect = lambda **kwargs: _make_model_from_fixture(model_responses, cost_per_call=0.1)
+        mock_get_model.side_effect = lambda **kwargs: _make_model_from_fixture(
+            model_responses, cost_per_call=0.1
+        )
 
         main(
             subset="_test",
@@ -419,7 +472,9 @@ def test_redo_existing_true_overwrites_existing(github_test_data, tmp_path, cont
         )
 
     # Should have new result from deterministic model
-    traj_file_path = package_dir.parent.parent / "tests" / "test_data" / "github_issue.traj.json"
+    traj_file_path = (
+        package_dir.parent.parent / "tests" / "test_data" / "github_issue.traj.json"
+    )
     trajectory = json.loads(traj_file_path.read_text())
     expected_result = trajectory[-1]["content"]
 
@@ -435,7 +490,11 @@ class ExceptionModelConfig(BaseModel):
 class ExceptionModel:
     """Test model that raises exceptions during processing."""
 
-    def __init__(self, exception_type: type[Exception] = RuntimeError, exception_message: str = "Test exception"):
+    def __init__(
+        self,
+        exception_type: type[Exception] = RuntimeError,
+        exception_message: str = "Test exception",
+    ):
         self.exception_type = exception_type
         self.exception_message = exception_message
         self.cost = 0.0
@@ -456,7 +515,10 @@ class ExceptionModel:
         return [self.format_message(role="user", content=str(o)) for o in outputs]
 
     def get_template_vars(self, **kwargs) -> dict:
-        return self.config.model_dump() | {"n_model_calls": self.n_calls, "model_cost": self.cost}
+        return self.config.model_dump() | {
+            "n_model_calls": self.n_calls,
+            "model_cost": self.cost,
+        }
 
     def serialize(self) -> dict:
         return {
@@ -478,9 +540,13 @@ class ExceptionModel:
 def test_exception_handling_in_agent_run(tmp_path, workers, container_executable):
     """Test that exceptions during agent.run() are properly handled and recorded"""
     with patch("minisweagent.run.benchmarks.swebench.get_model") as mock_get_model:
-        mock_get_model.return_value = ExceptionModel(RuntimeError, "Agent processing failed")
+        mock_get_model.return_value = ExceptionModel(
+            RuntimeError, "Agent processing failed"
+        )
 
-        with patch("minisweagent.run.benchmarks.swebench.RunBatchProgressManager") as mock_progress_class:
+        with patch(
+            "minisweagent.run.benchmarks.swebench.RunBatchProgressManager"
+        ) as mock_progress_class:
             mock_progress_manager = mock_progress_class.return_value
             mock_progress_manager.render_group = None  # For Live context manager
 
@@ -491,7 +557,9 @@ def test_exception_handling_in_agent_run(tmp_path, workers, container_executable
                 output=str(tmp_path),
                 workers=workers,
                 filter_spec="swe-agent__test-repo-1",
-                config_spec=[str(package_dir / "config" / "benchmarks" / "swebench.yaml")],
+                config_spec=[
+                    str(package_dir / "config" / "benchmarks" / "swebench.yaml")
+                ],
                 environment_class="docker",
             )
 
@@ -521,9 +589,13 @@ def test_exception_handling_in_agent_run(tmp_path, workers, container_executable
 def test_different_exception_types(tmp_path, workers, container_executable):
     """Test that different exception types are properly recorded"""
     with patch("minisweagent.run.benchmarks.swebench.get_model") as mock_get_model:
-        mock_get_model.return_value = ExceptionModel(ValueError, "Invalid input provided")
+        mock_get_model.return_value = ExceptionModel(
+            ValueError, "Invalid input provided"
+        )
 
-        with patch("minisweagent.run.benchmarks.swebench.RunBatchProgressManager") as mock_progress_class:
+        with patch(
+            "minisweagent.run.benchmarks.swebench.RunBatchProgressManager"
+        ) as mock_progress_class:
             mock_progress_manager = mock_progress_class.return_value
             mock_progress_manager.render_group = None  # For Live context manager
 
@@ -534,7 +606,9 @@ def test_different_exception_types(tmp_path, workers, container_executable):
                 output=str(tmp_path),
                 workers=workers,
                 filter_spec="swe-agent__test-repo-1",
-                config_spec=[str(package_dir / "config" / "benchmarks" / "swebench.yaml")],
+                config_spec=[
+                    str(package_dir / "config" / "benchmarks" / "swebench.yaml")
+                ],
                 environment_class="docker",
             )
 
@@ -554,7 +628,9 @@ def test_exception_handling_with_progress_manager(tmp_path, container_executable
     with patch("minisweagent.run.benchmarks.swebench.get_model") as mock_get_model:
         mock_get_model.return_value = ExceptionModel(ConnectionError, "Network timeout")
 
-        with patch("minisweagent.run.benchmarks.swebench.RunBatchProgressManager") as mock_progress_class:
+        with patch(
+            "minisweagent.run.benchmarks.swebench.RunBatchProgressManager"
+        ) as mock_progress_class:
             mock_progress_manager = mock_progress_class.return_value
             mock_progress_manager.render_group = None  # For Live context manager
 
@@ -565,13 +641,19 @@ def test_exception_handling_with_progress_manager(tmp_path, container_executable
                 output=str(tmp_path),
                 workers=2,  # Use multithreaded to test progress manager
                 filter_spec="swe-agent__test-repo-1",
-                config_spec=[str(package_dir / "config" / "benchmarks" / "swebench.yaml")],
+                config_spec=[
+                    str(package_dir / "config" / "benchmarks" / "swebench.yaml")
+                ],
                 environment_class="docker",
             )
 
             # Verify progress manager methods were called
-            mock_progress_manager.on_instance_start.assert_called_once_with("swe-agent__test-repo-1")
-            mock_progress_manager.on_instance_end.assert_called_once_with("swe-agent__test-repo-1", "ConnectionError")
+            mock_progress_manager.on_instance_start.assert_called_once_with(
+                "swe-agent__test-repo-1"
+            )
+            mock_progress_manager.on_instance_end.assert_called_once_with(
+                "swe-agent__test-repo-1", "ConnectionError"
+            )
 
             # on_uncaught_exception should not be called since exceptions are handled properly
             mock_progress_manager.on_uncaught_exception.assert_not_called()

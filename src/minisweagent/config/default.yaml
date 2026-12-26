@@ -141,7 +141,7 @@ model:
     {%- endif -%}
   model_kwargs:
     drop_params: true
-  format_error_template: |
+  format_error_template: |-
     {% if finish_reason is defined and finish_reason in ["length", "tool_calls"] -%}
     Your previous response reached the output token limit (finish_reason={{ finish_reason }}) before you produced a complete action, so it was cut off. Respond more concisely and provide exactly one action in the required format. If you need to think more, do so briefly.
     {%- else -%}

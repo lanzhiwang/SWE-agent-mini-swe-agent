@@ -15,7 +15,12 @@ from rich.rule import Rule
 
 from minisweagent.agents.default import AgentConfig, DefaultAgent
 from minisweagent.agents.utils.prompt_user import _multiline_prompt, prompt_session
-from minisweagent.exceptions import LimitsExceeded, Submitted, TimeExceeded, UserInterruption
+from minisweagent.exceptions import (
+    LimitsExceeded,
+    Submitted,
+    TimeExceeded,
+    UserInterruption,
+)
 from minisweagent.models.utils.content_string import get_content_string
 
 console = Console(highlight=False)
@@ -38,12 +43,16 @@ class InteractiveAgent(DefaultAgent):
         self.cost_last_confirmed = 0.0
 
     def _interrupt(self, content: str, *, itype: str = "UserInterruption") -> NoReturn:
-        raise UserInterruption({"role": "user", "content": content, "extra": {"interrupt_type": itype}})
+        raise UserInterruption(
+            {"role": "user", "content": content, "extra": {"interrupt_type": itype}}
+        )
 
     def add_messages(self, *messages: dict) -> list[dict]:
         # Extend supermethod to print messages
         for msg in messages:
-            role, content = msg.get("role") or msg.get("type", "unknown"), get_content_string(msg)
+            role, content = msg.get("role") or msg.get(
+                "type", "unknown"
+            ), get_content_string(msg)
             if role == "assistant":
                 console.print(
                     f"\n[red][bold]mini-swe-agent[/bold] (step [bold]{self.n_calls}[/bold], [bold]${self.cost:.2f}[/bold]):[/red]\n",
@@ -51,14 +60,20 @@ class InteractiveAgent(DefaultAgent):
                     highlight=False,
                 )
             else:
-                console.print(f"\n[bold green]{role.capitalize()}[/bold green]:\n", end="", highlight=False)
+                console.print(
+                    f"\n[bold green]{role.capitalize()}[/bold green]:\n",
+                    end="",
+                    highlight=False,
+                )
             console.print(content, highlight=False, markup=False)
         return super().add_messages(*messages)
 
     def query(self) -> dict:
         # Extend supermethod to handle human mode
         if self.config.mode == "human":
-            match command := self._prompt_and_handle_slash_commands("[bold yellow]>[/bold yellow] "):
+            match command := self._prompt_and_handle_slash_commands(
+                "[bold yellow]>[/bold yellow] "
+            ):
                 case "/y" | "/c":
                     pass
                 case _:
@@ -117,7 +132,10 @@ class InteractiveAgent(DefaultAgent):
                 "[green]Type a comment/command[/green] (/h for available commands)"
                 "\n[bold yellow]>[/bold yellow] "
             ).strip()
-            if not interruption_message or interruption_message in self._MODE_COMMANDS_MAPPING:
+            if (
+                not interruption_message
+                or interruption_message in self._MODE_COMMANDS_MAPPING
+            ):
                 interruption_message = "Temporary interruption caught."
             self._interrupt(f"Interrupted by user: {interruption_message}")
 
@@ -134,12 +152,20 @@ class InteractiveAgent(DefaultAgent):
             self._check_for_new_task_or_submit(e)
         finally:
             result = self.add_messages(
-                *self.model.format_observation_messages(message, outputs, self.get_template_vars())
+                *self.model.format_observation_messages(
+                    message, outputs, self.get_template_vars()
+                )
             )
         return result
 
-    def _add_observation_messages(self, message: dict, outputs: list[dict]) -> list[dict]:
-        return self.add_messages(*self.model.format_observation_messages(message, outputs, self.get_template_vars()))
+    def _add_observation_messages(
+        self, message: dict, outputs: list[dict]
+    ) -> list[dict]:
+        return self.add_messages(
+            *self.model.format_observation_messages(
+                message, outputs, self.get_template_vars()
+            )
+        )
 
     def _check_for_new_task_or_submit(self, e: Submitted) -> NoReturn:
         """Check if user wants to add a new task or submit."""
@@ -156,11 +182,15 @@ class InteractiveAgent(DefaultAgent):
             elif user_input in self._MODE_COMMANDS_MAPPING:  # ask again
                 return self._check_for_new_task_or_submit(e)
             elif user_input:
-                self._interrupt(f"The user added a new task: {user_input}", itype="UserNewTask")
+                self._interrupt(
+                    f"The user added a new task: {user_input}", itype="UserNewTask"
+                )
         raise e
 
     def _should_ask_confirmation(self, action: str) -> bool:
-        return self.config.mode == "confirm" and not any(re.match(r, action) for r in self.config.whitelist_actions)
+        return self.config.mode == "confirm" and not any(
+            re.match(r, action) for r in self.config.whitelist_actions
+        )
 
     def _ask_confirmation_or_interrupt(self, commands: list[str]) -> None:
         if not any(self._should_ask_confirmation(c) for c in commands):
@@ -174,14 +204,19 @@ class InteractiveAgent(DefaultAgent):
             case "" | "/y":
                 pass  # confirmed, do nothing
             case "/u":  # Skip execution action and get back to query
-                self._interrupt("Commands not executed. Switching to human mode", itype="UserRejection")
+                self._interrupt(
+                    "Commands not executed. Switching to human mode",
+                    itype="UserRejection",
+                )
             case _:
                 self._interrupt(
                     f"Commands not executed. The user rejected your commands with the following message: {user_input}",
                     itype="UserRejection",
                 )
 
-    def _prompt_and_handle_slash_commands(self, prompt: str, *, _multiline: bool = False) -> str:
+    def _prompt_and_handle_slash_commands(
+        self, prompt: str, *, _multiline: bool = False
+    ) -> str:
         """Prompts the user, takes care of /h (followed by requery) and sets the mode. Returns the user input."""
         console.print(prompt, end="")
         if _multiline:
@@ -204,6 +239,8 @@ class InteractiveAgent(DefaultAgent):
                     f"[bold red]Already in {self.config.mode} mode.[/bold red]\n{prompt}"
                 )
             self.config.mode = self._MODE_COMMANDS_MAPPING[user_input]
-            console.print(f"Switched to [bold green]{self.config.mode}[/bold green] mode.")
+            console.print(
+                f"Switched to [bold green]{self.config.mode}[/bold green] mode."
+            )
             return user_input
         return user_input

@@ -31,13 +31,18 @@ def test_portkey_model_initialization():
     mock_portkey_class.return_value = mock_client
 
     with patch("minisweagent.models.portkey_model.Portkey", mock_portkey_class):
-        with patch.dict(os.environ, {"PORTKEY_API_KEY": "test-key", "PORTKEY_VIRTUAL_KEY": "test-virtual"}):
+        with patch.dict(
+            os.environ,
+            {"PORTKEY_API_KEY": "test-key", "PORTKEY_VIRTUAL_KEY": "test-virtual"},
+        ):
             model = PortkeyModel(model_name="gpt-4o")
 
             assert model.config.model_name == "gpt-4o"
 
             # Verify Portkey was called with correct parameters
-            mock_portkey_class.assert_called_once_with(api_key="test-key", virtual_key="test-virtual")
+            mock_portkey_class.assert_called_once_with(
+                api_key="test-key", virtual_key="test-virtual"
+            )
 
 
 def test_portkey_model_query():
@@ -58,7 +63,15 @@ def test_portkey_model_query():
     mock_message.model_dump.return_value = {
         "role": "assistant",
         "content": None,
-        "tool_calls": [{"id": "call_123", "function": {"name": "bash", "arguments": '{"command": "echo \'Hello!\'"}'}}],
+        "tool_calls": [
+            {
+                "id": "call_123",
+                "function": {
+                    "name": "bash",
+                    "arguments": '{"command": "echo \'Hello!\'"}',
+                },
+            }
+        ],
     }
     mock_choice.message = mock_message
     mock_response.choices = [mock_choice]
@@ -69,7 +82,9 @@ def test_portkey_model_query():
 
     with patch("minisweagent.models.portkey_model.Portkey", mock_portkey_class):
         with patch.dict(os.environ, {"PORTKEY_API_KEY": "test-key"}):
-            with patch("minisweagent.models.portkey_model.litellm.completion_cost") as mock_cost:
+            with patch(
+                "minisweagent.models.portkey_model.litellm.completion_cost"
+            ) as mock_cost:
                 mock_cost.return_value = 0.01
 
                 model = PortkeyModel(model_name="gpt-4o")
@@ -77,7 +92,9 @@ def test_portkey_model_query():
                 messages = [{"role": "user", "content": "Hello!"}]
                 result = model.query(messages)
 
-                assert result["extra"]["actions"] == [{"command": "echo 'Hello!'", "tool_call_id": "call_123"}]
+                assert result["extra"]["actions"] == [
+                    {"command": "echo 'Hello!'", "tool_call_id": "call_123"}
+                ]
                 assert result["extra"]["response"] == {"test": "response"}
                 assert result["extra"]["cost"] == 0.01
 
@@ -86,7 +103,9 @@ def test_portkey_model_query():
                     model="gpt-4o", messages=messages, tools=[BASH_TOOL]
                 )
                 # Verify cost calculation was called
-                mock_cost.assert_called_once_with(mock_response.model_copy(), model=None)
+                mock_cost.assert_called_once_with(
+                    mock_response.model_copy(), model=None
+                )
 
 
 def test_portkey_model_get_template_vars():
@@ -123,7 +142,12 @@ def test_portkey_model_cost_tracking_ignore_errors():
     mock_message.model_dump.return_value = {
         "role": "assistant",
         "content": None,
-        "tool_calls": [{"id": "call_456", "function": {"name": "bash", "arguments": '{"command": "echo test"}'}}],
+        "tool_calls": [
+            {
+                "id": "call_456",
+                "function": {"name": "bash", "arguments": '{"command": "echo test"}'},
+            }
+        ],
     }
     mock_choice.message = mock_message
     mock_response.choices = [mock_choice]
@@ -145,7 +169,9 @@ def test_portkey_model_cost_tracking_ignore_errors():
                 messages = [{"role": "user", "content": "test"}]
                 result = model.query(messages)
 
-                assert result["extra"]["actions"] == [{"command": "echo test", "tool_call_id": "call_456"}]
+                assert result["extra"]["actions"] == [
+                    {"command": "echo test", "tool_call_id": "call_456"}
+                ]
                 assert result["extra"]["cost"] == 0.0
                 assert GLOBAL_MODEL_STATS.cost == initial_cost
 
@@ -181,7 +207,9 @@ def test_portkey_model_cost_validation_error():
         with patch.dict(os.environ, {"PORTKEY_API_KEY": "test-key"}):
             model = PortkeyModel(model_name="gpt-4o")
 
-            with patch("minisweagent.models.portkey_model.litellm.completion_cost") as mock_cost:
+            with patch(
+                "minisweagent.models.portkey_model.litellm.completion_cost"
+            ) as mock_cost:
                 mock_cost.side_effect = ValueError("Model not found")
 
                 messages = [{"role": "user", "content": "test"}]

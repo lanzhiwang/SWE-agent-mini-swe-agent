@@ -61,7 +61,9 @@ def real_programbench_first_instance():
 def test_copy_submission_real_container(tmp_path, docker_env):
     """End-to-end: create files in /workspace, copy them out, verify tar.gz contents."""
     docker_env.execute(
-        {"command": "mkdir -p /workspace && echo hello > /workspace/file.txt && echo world > /workspace/other.txt"}
+        {
+            "command": "mkdir -p /workspace && echo hello > /workspace/file.txt && echo world > /workspace/other.txt"
+        }
     )
 
     dest = tmp_path / "submission.tar.gz"
@@ -96,7 +98,9 @@ def test_copy_submission_rejects_non_docker_env(tmp_path):
 
 def test_default_config_disables_network():
     """The shipped ``programbench.yaml`` must contain ``--network none`` in run_args."""
-    cfg = yaml.safe_load((package_dir / "config" / "benchmarks" / "programbench.yaml").read_text())
+    cfg = yaml.safe_load(
+        (package_dir / "config" / "benchmarks" / "programbench.yaml").read_text()
+    )
     run_args = cfg["environment"]["run_args"]
     assert "--network" in run_args
     assert run_args[run_args.index("--network") + 1] == "none"
@@ -143,7 +147,9 @@ def test_real_programbench_api_contract():
         assert "image_name" in inst, f"missing image_name: {inst}"
 
     # The runner passes filter_spec / slice_spec / shuffle by keyword
-    filtered = filter_instances(instances, filter_spec="^abishekvashok", slice_spec="0:1", shuffle=False)
+    filtered = filter_instances(
+        instances, filter_spec="^abishekvashok", slice_spec="0:1", shuffle=False
+    )
     assert isinstance(filtered, list)
 
 
@@ -168,31 +174,49 @@ class _SubmittingModel:
     def query(self, *args, **kwargs):
         self.n_calls += 1
         raise Submitted(
-            {"role": "exit", "content": "Submitted", "extra": {"exit_status": "Submitted", "submission": "done"}}
+            {
+                "role": "exit",
+                "content": "Submitted",
+                "extra": {"exit_status": "Submitted", "submission": "done"},
+            }
         )
 
     def format_message(self, **kwargs) -> dict:
         return dict(**kwargs)
 
-    def format_observation_messages(self, message, outputs, template_vars=None) -> list[dict]:
+    def format_observation_messages(
+        self, message, outputs, template_vars=None
+    ) -> list[dict]:
         return [self.format_message(role="user", content=str(o)) for o in outputs]
 
     def get_template_vars(self, **kwargs) -> dict:
-        return self.config.model_dump() | {"n_model_calls": self.n_calls, "model_cost": self.cost}
+        return self.config.model_dump() | {
+            "n_model_calls": self.n_calls,
+            "model_cost": self.cost,
+        }
 
     def serialize(self) -> dict:
-        return {"info": {"model_stats": {"instance_cost": self.cost, "api_calls": self.n_calls}}}
+        return {
+            "info": {
+                "model_stats": {"instance_cost": self.cost, "api_calls": self.n_calls}
+            }
+        }
 
 
 @pytest.mark.slow
-def test_programbench_end_to_end_real_docker(real_programbench_first_instance, tmp_path, container_executable):
+def test_programbench_end_to_end_real_docker(
+    real_programbench_first_instance, tmp_path, container_executable
+):
     """Real programbench API + real programbench docker image. Only the model is mocked."""
     instance = real_programbench_first_instance
     # The default config asks for resources (--user agent / 20 CPUs / 60g RAM) that
     # CI runners may not have. Override run_args with the bare minimum (keeping
     # ``--network none`` since the agent is supposed to run offline).
     run_args_override = 'environment.run_args=["--rm", "--network", "none"]'
-    with patch("minisweagent.run.benchmarks.programbench.get_model", side_effect=lambda **kw: _SubmittingModel()):
+    with patch(
+        "minisweagent.run.benchmarks.programbench.get_model",
+        side_effect=lambda **kw: _SubmittingModel(),
+    ):
         main(
             slice_spec="",
             filter_spec=f"^{instance['instance_id']}$",
@@ -224,7 +248,9 @@ def test_programbench_end_to_end_real_docker(real_programbench_first_instance, t
 
 
 @pytest.mark.slow
-def test_programbench_skip_existing_real_docker(real_programbench_first_instance, tmp_path, container_executable):
+def test_programbench_skip_existing_real_docker(
+    real_programbench_first_instance, tmp_path, container_executable
+):
     """Pre-existing ``submission.tar.gz`` should make ``main()`` skip the instance."""
     instance = real_programbench_first_instance
     iid = instance["instance_id"]
@@ -233,7 +259,9 @@ def test_programbench_skip_existing_real_docker(real_programbench_first_instance
 
     with (
         patch("minisweagent.run.benchmarks.programbench.get_model") as mock_get_model,
-        patch("minisweagent.run.benchmarks.programbench.get_environment") as mock_get_env,
+        patch(
+            "minisweagent.run.benchmarks.programbench.get_environment"
+        ) as mock_get_env,
     ):
         main(
             slice_spec="",
@@ -244,7 +272,9 @@ def test_programbench_skip_existing_real_docker(real_programbench_first_instance
             model=None,
             model_class=None,
             redo_existing=False,
-            config_spec=[str(package_dir / "config" / "benchmarks" / "programbench.yaml")],
+            config_spec=[
+                str(package_dir / "config" / "benchmarks" / "programbench.yaml")
+            ],
             environment_class=None,
         )
 

@@ -29,7 +29,11 @@ def test_configure_if_first_time_called():
         mock_get_model.return_value = mock_model
         mock_environment = Mock()
         mock_get_env.return_value = mock_environment
-        mock_get_config.return_value = {"agent": {"system_template": "test"}, "env": {}, "model": {}}
+        mock_get_config.return_value = {
+            "agent": {"system_template": "test"},
+            "env": {},
+            "model": {},
+        }
 
         # Setup mock agent instance
         mock_agent = Mock()
@@ -66,7 +70,11 @@ def test_mini_command_calls_run_interactive():
         mock_get_model.return_value = mock_model
         mock_environment = Mock()
         mock_get_env.return_value = mock_environment
-        mock_get_config.return_value = {"agent": {"system_template": "test", "mode": "confirm"}, "env": {}, "model": {}}
+        mock_get_config.return_value = {
+            "agent": {"system_template": "test", "mode": "confirm"},
+            "env": {},
+            "model": {},
+        }
 
         # Setup mock agent instance
         mock_agent = Mock()
@@ -110,7 +118,11 @@ def test_mini_calls_prompt_when_no_task_provided():
         mock_get_model.return_value = mock_model
         mock_environment = Mock()
         mock_get_env.return_value = mock_environment
-        mock_get_config.return_value = {"agent": {"system_template": "test", "mode": "confirm"}, "env": {}, "model": {}}
+        mock_get_config.return_value = {
+            "agent": {"system_template": "test", "mode": "confirm"},
+            "env": {},
+            "model": {},
+        }
 
         # Setup mock agent instance
         mock_agent = Mock()
@@ -198,7 +210,11 @@ def test_yolo_mode_sets_correct_agent_config():
         mock_get_model.return_value = mock_model
         mock_environment = Mock()
         mock_get_env.return_value = mock_environment
-        mock_get_config.return_value = {"agent": {"system_template": "test"}, "env": {}, "model": {}}
+        mock_get_config.return_value = {
+            "agent": {"system_template": "test"},
+            "env": {},
+            "model": {},
+        }
 
         # Setup mock agent instance
         mock_agent = Mock()
@@ -240,7 +256,11 @@ def test_confirm_mode_sets_correct_agent_config():
         mock_get_model.return_value = mock_model
         mock_environment = Mock()
         mock_get_env.return_value = mock_environment
-        mock_get_config.return_value = {"agent": {"system_template": "test"}, "env": {}, "model": {}}
+        mock_get_config.return_value = {
+            "agent": {"system_template": "test"},
+            "env": {},
+            "model": {},
+        }
 
         # Setup mock agent instance
         mock_agent = Mock()
@@ -279,7 +299,11 @@ def test_cost_limit_zero_is_preserved():
     ):
         mock_get_model.return_value = Mock()
         mock_get_env.return_value = Mock()
-        mock_get_config.return_value = {"agent": {"system_template": "test"}, "env": {}, "model": {}}
+        mock_get_config.return_value = {
+            "agent": {"system_template": "test"},
+            "env": {},
+            "model": {},
+        }
         mock_agent = Mock()
         mock_get_agent.return_value = mock_agent
 
@@ -463,7 +487,11 @@ def test_exit_immediately_flag_sets_confirm_exit_false():
         mock_get_model.return_value = mock_model
         mock_environment = Mock()
         mock_get_env.return_value = mock_environment
-        mock_get_config.return_value = {"agent": {"system_template": "test"}, "env": {}, "model": {}}
+        mock_get_config.return_value = {
+            "agent": {"system_template": "test"},
+            "env": {},
+            "model": {},
+        }
 
         # Create mock agent with config
         mock_agent = Mock()
@@ -502,7 +530,11 @@ def test_no_exit_immediately_flag_sets_confirm_exit_true():
         mock_get_model.return_value = mock_model
         mock_environment = Mock()
         mock_get_env.return_value = mock_environment
-        mock_get_config.return_value = {"agent": {"system_template": "test"}, "env": {}, "model": {}}
+        mock_get_config.return_value = {
+            "agent": {"system_template": "test"},
+            "env": {},
+            "model": {},
+        }
 
         # Create mock agent with config
         mock_agent = Mock()
@@ -542,7 +574,11 @@ def test_exit_immediately_flag_with_typer_runner():
         mock_get_model.return_value = mock_model
         mock_environment = Mock()
         mock_get_env.return_value = mock_environment
-        mock_get_config.return_value = {"agent": {"system_template": "test"}, "env": {}, "model": {}}
+        mock_get_config.return_value = {
+            "agent": {"system_template": "test"},
+            "env": {},
+            "model": {},
+        }
 
         # Setup mock agent instance
         mock_agent = Mock()
@@ -551,7 +587,9 @@ def test_exit_immediately_flag_with_typer_runner():
         mock_get_agent.return_value = mock_agent
 
         runner = CliRunner()
-        result = runner.invoke(app, ["--task", "Test task", "--exit-immediately", "--model", "test-model"])
+        result = runner.invoke(
+            app, ["--task", "Test task", "--exit-immediately", "--model", "test-model"]
+        )
 
         assert result.exit_code == 0
         mock_get_agent.assert_called_once()
@@ -575,8 +613,14 @@ def test_output_file_is_created(tmp_path):
         patch("minisweagent.run.mini.configure_if_first_time"),
         patch("minisweagent.run.mini.get_model") as mock_get_model,
         patch("minisweagent.run.mini.get_environment") as mock_get_env,
-        patch("minisweagent.agents.utils.prompt_user.prompt_session.prompt", return_value=""),
-        patch("minisweagent.agents.utils.prompt_user._multiline_prompt_session.prompt", return_value=""),
+        patch(
+            "minisweagent.agents.utils.prompt_user.prompt_session.prompt",
+            return_value="",
+        ),
+        patch(
+            "minisweagent.agents.utils.prompt_user._multiline_prompt_session.prompt",
+            return_value="",
+        ),
     ):
         # Setup mocks
         mock_model = Mock()
@@ -594,7 +638,13 @@ def test_output_file_is_created(tmp_path):
             {
                 "role": "assistant",
                 "content": "```mswea_bash_command\necho COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT\necho done\n```",
-                "extra": {"actions": [{"command": "echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT\necho done"}]},
+                "extra": {
+                    "actions": [
+                        {
+                            "command": "echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT\necho done"
+                        }
+                    ]
+                },
             },
         ]
         # format_observation_messages returns observation messages
@@ -624,7 +674,9 @@ def test_output_file_is_created(tmp_path):
             "machine": "x86_64",
         }
         mock_environment.serialize.return_value = {
-            "info": {"config": {"environment": {}, "environment_type": "MockEnvironment"}}
+            "info": {
+                "config": {"environment": {}, "environment_type": "MockEnvironment"}
+            }
         }
         mock_get_env.return_value = mock_environment
 

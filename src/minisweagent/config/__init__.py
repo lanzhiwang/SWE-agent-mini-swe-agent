@@ -25,7 +25,9 @@ def get_config_path(config_spec: str | Path) -> Path:
         if candidate.exists():
             return candidate
 
-    raise FileNotFoundError(f"Could not find config file for {config_spec} (tried: {candidates})")
+    raise FileNotFoundError(
+        f"Could not find config file for {config_spec} (tried: {candidates})"
+    )
 
 
 def _key_value_spec_to_nested_dict(config_spec: str) -> dict:
@@ -61,4 +63,9 @@ def get_config_from_spec(config_spec: str | Path) -> dict:
     return yaml.safe_load(path.read_text(encoding="utf-8"))
 
 
-__all__ = ["builtin_config_dir", "get_config_path", "get_config_from_spec", "_key_value_spec_to_nested_dict"]
+__all__ = [
+    "builtin_config_dir",
+    "get_config_path",
+    "get_config_from_spec",
+    "_key_value_spec_to_nested_dict",
+]

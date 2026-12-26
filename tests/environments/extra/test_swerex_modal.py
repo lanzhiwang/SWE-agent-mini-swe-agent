@@ -56,7 +56,9 @@ def test_swerex_modal_execute_raises_submitted():
     env = _make_env()
 
     mock_output = MagicMock()
-    mock_output.stdout = "COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT\ndiff --git a/file.py b/file.py\n"
+    mock_output.stdout = (
+        "COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT\ndiff --git a/file.py b/file.py\n"
+    )
     mock_output.exit_code = 0
 
     mock_runtime = MagicMock()
@@ -67,7 +69,9 @@ def test_swerex_modal_execute_raises_submitted():
     env.deployment = mock_deployment
 
     with pytest.raises(Submitted) as exc_info:
-        env.execute({"command": "echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT && git diff"})
+        env.execute(
+            {"command": "echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT && git diff"}
+        )
 
     msg = exc_info.value.messages[0]
     assert msg["extra"]["exit_status"] == "Submitted"

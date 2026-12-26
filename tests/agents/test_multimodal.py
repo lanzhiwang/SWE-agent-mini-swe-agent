@@ -19,19 +19,30 @@ from minisweagent.models.utils.openai_multimodal import (
             "Text before <MSWEA_MULTIMODAL_CONTENT><CONTENT_TYPE>image_url</CONTENT_TYPE>https://example.com/image.png</MSWEA_MULTIMODAL_CONTENT> text after",
             [
                 {"type": "text", "text": "Text before "},
-                {"type": "image_url", "image_url": {"url": "https://example.com/image.png"}},
+                {
+                    "type": "image_url",
+                    "image_url": {"url": "https://example.com/image.png"},
+                },
                 {"type": "text", "text": " text after"},
             ],
         ),
         (
             "<MSWEA_MULTIMODAL_CONTENT><CONTENT_TYPE>image_url</CONTENT_TYPE>data:image/png;base64,iVBORw0KGgoAAAANS</MSWEA_MULTIMODAL_CONTENT>",
-            [{"type": "image_url", "image_url": {"url": "data:image/png;base64,iVBORw0KGgoAAAANS"}}],
+            [
+                {
+                    "type": "image_url",
+                    "image_url": {"url": "data:image/png;base64,iVBORw0KGgoAAAANS"},
+                }
+            ],
         ),
     ],
 )
 def test_expand_content_string(content, expected):
     """Test _expand_content_string with various content patterns."""
-    assert _expand_content_string(content=content, pattern=DEFAULT_MULTIMODAL_REGEX) == expected
+    assert (
+        _expand_content_string(content=content, pattern=DEFAULT_MULTIMODAL_REGEX)
+        == expected
+    )
 
 
 def test_expand_content_string_multiple_images():
@@ -86,9 +97,7 @@ def test_expand_content_string_adjacent_images():
 
 def test_expand_multimodal_content_string():
     """Test expand_multimodal_content with string input."""
-    content = (
-        "Text <MSWEA_MULTIMODAL_CONTENT><CONTENT_TYPE>image_url</CONTENT_TYPE>image.png</MSWEA_MULTIMODAL_CONTENT> more"
-    )
+    content = "Text <MSWEA_MULTIMODAL_CONTENT><CONTENT_TYPE>image_url</CONTENT_TYPE>image.png</MSWEA_MULTIMODAL_CONTENT> more"
     result = expand_multimodal_content(content, pattern=DEFAULT_MULTIMODAL_REGEX)
     assert len(result) == 3
     assert result[0]["type"] == "text"
@@ -122,7 +131,10 @@ def test_expand_multimodal_content_dict():
 def test_expand_multimodal_content_dict_no_content_key():
     """Test expand_multimodal_content with dict without 'content' key."""
     input_dict = {"role": "user", "other": "data"}
-    assert expand_multimodal_content(input_dict, pattern=DEFAULT_MULTIMODAL_REGEX) == input_dict
+    assert (
+        expand_multimodal_content(input_dict, pattern=DEFAULT_MULTIMODAL_REGEX)
+        == input_dict
+    )
 
 
 def test_expand_multimodal_content_nested():
@@ -177,9 +189,7 @@ def test_model_format_message_without_multimodal():
 
 def test_unknown_content_type_ignored():
     """Test that unknown content types are ignored."""
-    content = (
-        "Text <MSWEA_MULTIMODAL_CONTENT><CONTENT_TYPE>unknown_type</CONTENT_TYPE>data</MSWEA_MULTIMODAL_CONTENT> more"
-    )
+    content = "Text <MSWEA_MULTIMODAL_CONTENT><CONTENT_TYPE>unknown_type</CONTENT_TYPE>data</MSWEA_MULTIMODAL_CONTENT> more"
     result = _expand_content_string(content=content, pattern=DEFAULT_MULTIMODAL_REGEX)
     # Unknown type is not added, so we get text before, nothing for unknown, text after
     assert len(result) == 2
@@ -187,14 +197,20 @@ def test_unknown_content_type_ignored():
     assert result[1] == {"type": "text", "text": " more"}
 
 
-@pytest.mark.parametrize("pattern", ["", DEFAULT_MULTIMODAL_REGEX], ids=["disabled", "enabled"])
+@pytest.mark.parametrize(
+    "pattern", ["", DEFAULT_MULTIMODAL_REGEX], ids=["disabled", "enabled"]
+)
 def test_requesty_format_message_preserves_null_tool_call_content(pattern):
     model = RequestyModel(model_name="test/model", multimodal_regex=pattern)
     message = {
         "role": "assistant",
         "content": None,
         "tool_calls": [
-            {"id": "call_1", "type": "function", "function": {"name": "example", "arguments": "{}"}},
+            {
+                "id": "call_1",
+                "type": "function",
+                "function": {"name": "example", "arguments": "{}"},
+            },
         ],
     }
 

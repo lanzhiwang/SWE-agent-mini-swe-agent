@@ -30,7 +30,13 @@ def test_openrouter_model_retries_invalid_chat_completion() -> None:
             {
                 "message": {
                     "tool_calls": [
-                        {"id": "call_1", "function": {"name": "bash", "arguments": '{"command": "echo ok"}'}}
+                        {
+                            "id": "call_1",
+                            "function": {
+                                "name": "bash",
+                                "arguments": '{"command": "echo ok"}',
+                            },
+                        }
                     ]
                 },
                 "finish_reason": "tool_calls",
@@ -40,12 +46,21 @@ def test_openrouter_model_retries_invalid_chat_completion() -> None:
     }
 
     with (
-        patch.object(model, "_query", side_effect=[{"error": {"message": "temporary error"}}, valid_response]) as query,
+        patch.object(
+            model,
+            "_query",
+            side_effect=[{"error": {"message": "temporary error"}}, valid_response],
+        ) as query,
         patch(
             "minisweagent.models.openrouter_model.retry",
-            return_value=Retrying(stop=stop_after_attempt(2), wait=wait_none(), reraise=True),
+            return_value=Retrying(
+                stop=stop_after_attempt(2), wait=wait_none(), reraise=True
+            ),
         ),
     ):
-        assert model.query([{"role": "user", "content": "hello"}])["extra"]["response"] == valid_response
+        assert (
+            model.query([{"role": "user", "content": "hello"}])["extra"]["response"]
+            == valid_response
+        )
 
     assert query.call_count == 2

@@ -51,7 +51,9 @@ class PortkeyModelConfig(BaseModel):
     """
     set_cache_control: Literal["default_end"] | None = None
     """Set explicit cache control markers, for example for Anthropic models"""
-    cost_tracking: Literal["default", "ignore_errors"] = os.getenv("MSWEA_COST_TRACKING", "default")
+    cost_tracking: Literal["default", "ignore_errors"] = os.getenv(
+        "MSWEA_COST_TRACKING", "default"
+    )
     """Cost tracking mode for this model. Can be "default" or "ignore_errors" (ignore errors/missing cost info)"""
     format_error_template: str = "{{ error }}"
     """Template used when the LM's output is not in the expected format."""
@@ -69,8 +71,13 @@ class PortkeyModel:
 
     def __init__(self, *, config_class: type = PortkeyModelConfig, **kwargs):
         self.config = config_class(**kwargs)
-        if self.config.litellm_model_registry and Path(self.config.litellm_model_registry).is_file():
-            litellm.utils.register_model(json.loads(Path(self.config.litellm_model_registry).read_text()))
+        if (
+            self.config.litellm_model_registry
+            and Path(self.config.litellm_model_registry).is_file()
+        ):
+            litellm.utils.register_model(
+                json.loads(Path(self.config.litellm_model_registry).read_text())
+            )
 
         self._api_key = os.getenv("PORTKEY_API_KEY")
         if not self._api_key:
@@ -95,7 +102,9 @@ class PortkeyModel:
         """Max input tokens: `config.context_window`, else from LiteLLM's model registry."""
         try:
             name = self.config.litellm_model_name_override or self.config.model_name
-            return self.config.context_window or int(litellm.get_model_info(name)["max_input_tokens"])
+            return self.config.context_window or int(
+                litellm.get_model_info(name)["max_input_tokens"]
+            )
         except Exception as e:
             raise ValueError("Please set `model.context_window`.") from e
 
@@ -115,7 +124,9 @@ class PortkeyModel:
     def query(self, messages: list[dict[str, str]], **kwargs) -> dict:
         for attempt in retry(logger=logger, abort_exceptions=self.abort_exceptions):
             with attempt:
-                response = self._query(self._prepare_messages_for_api(messages), **kwargs)
+                response = self._query(
+                    self._prepare_messages_for_api(messages), **kwargs
+                )
         cost_output = self._calculate_cost(response)
         GLOBAL_MODEL_STATS.add(cost_output["cost"])
         try:
@@ -142,13 +153,19 @@ class PortkeyModel:
         """Query the model for a plain text reply without parsing actions (used for context compaction)."""
         for attempt in retry(logger=logger, abort_exceptions=self.abort_exceptions):
             with attempt:
-                response = self._query(self._prepare_messages_for_api(messages), tool_choice="none")
+                response = self._query(
+                    self._prepare_messages_for_api(messages), tool_choice="none"
+                )
         cost_output = self._calculate_cost(response)
         GLOBAL_MODEL_STATS.add(cost_output["cost"])
         return {
             "role": "assistant",
             "content": response.choices[0].message.content or "",
-            "extra": {"response": response.model_dump(), **cost_output, "timestamp": time.time()},
+            "extra": {
+                "response": response.model_dump(),
+                **cost_output,
+                "timestamp": time.time(),
+            },
         }
 
     def _parse_actions(self, response) -> list[dict]:
@@ -215,10 +232,13 @@ class PortkeyModel:
                 "Setting prompt tokens based on total tokens and completion tokens. You might want to double check your costs. "
                 f"Full response: {response_for_cost_calc.model_dump()}"
             )
-            response_for_cost_calc.usage.prompt_tokens = total_tokens - completion_tokens
+            response_for_cost_calc.usage.prompt_tokens = (
+                total_tokens - completion_tokens
+            )
         try:
             cost = litellm.completion_cost(
-                response_for_cost_calc, model=self.config.litellm_model_name_override or None
+                response_for_cost_calc,
+                model=self.config.litellm_model_name_override or None,
             )
             assert cost >= 0.0, f"Cost is negative: {cost}"
         except Exception as e:

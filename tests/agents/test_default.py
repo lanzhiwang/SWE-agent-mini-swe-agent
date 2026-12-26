@@ -75,12 +75,19 @@ def toolcall_config():
     return config["agent"]
 
 
-def make_text_model(outputs_spec: list[tuple[str, list[dict]]], **kwargs) -> DeterministicModel:
+def make_text_model(
+    outputs_spec: list[tuple[str, list[dict]]], **kwargs
+) -> DeterministicModel:
     """Create a DeterministicModel from a list of (content, actions) tuples."""
-    return DeterministicModel(outputs=[make_output(content, actions) for content, actions in outputs_spec], **kwargs)
+    return DeterministicModel(
+        outputs=[make_output(content, actions) for content, actions in outputs_spec],
+        **kwargs,
+    )
 
 
-def make_tc_model(outputs_spec: list[tuple[str, list[dict]]], **kwargs) -> DeterministicToolcallModel:
+def make_tc_model(
+    outputs_spec: list[tuple[str, list[dict]]], **kwargs
+) -> DeterministicToolcallModel:
     """Create a DeterministicToolcallModel from a list of (content, actions) tuples."""
     outputs = []
     for i, (content, actions) in enumerate(outputs_spec):
@@ -88,12 +95,17 @@ def make_tc_model(outputs_spec: list[tuple[str, list[dict]]], **kwargs) -> Deter
         tool_calls = []
         for j, action in enumerate(actions):
             tool_call_id = f"call_{i}_{j}"
-            tc_actions.append({"command": action["command"], "tool_call_id": tool_call_id})
+            tc_actions.append(
+                {"command": action["command"], "tool_call_id": tool_call_id}
+            )
             tool_calls.append(
                 {
                     "id": tool_call_id,
                     "type": "function",
-                    "function": {"name": "bash", "arguments": f'{{"command": "{action["command"]}"}}'},
+                    "function": {
+                        "name": "bash",
+                        "arguments": f'{{"command": "{action["command"]}"}}',
+                    },
                 }
             )
         outputs.append(make_toolcall_output(content, tool_calls, tc_actions))
@@ -109,7 +121,9 @@ def make_response_api_model(
         api_actions = []
         for j, action in enumerate(actions):
             tool_call_id = f"call_resp_{i}_{j}"
-            api_actions.append({"command": action["command"], "tool_call_id": tool_call_id})
+            api_actions.append(
+                {"command": action["command"], "tool_call_id": tool_call_id}
+            )
         outputs.append(make_response_api_output(content, api_actions))
     return DeterministicResponseAPIToolcallModel(outputs=outputs, **kwargs)
 
@@ -137,7 +151,11 @@ def test_successful_completion(model_factory):
                 ("I'll echo a message", [{"command": "echo 'hello world'"}]),
                 (
                     "Now finishing",
-                    [{"command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'Task completed successfully'"}],
+                    [
+                        {
+                            "command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'Task completed successfully'"
+                        }
+                    ],
                 ),
             ]
         ),
@@ -190,7 +208,14 @@ def test_timeout_handling(model_factory):
         model=factory(
             [
                 ("Long sleep", [{"command": "sleep 5"}]),  # This will timeout
-                ("Quick finish", [{"command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'recovered'"}]),
+                (
+                    "Quick finish",
+                    [
+                        {
+                            "command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'recovered'"
+                        }
+                    ],
+                ),
             ]
         ),
         env=LocalEnvironment(timeout=1),  # Very short timeout
@@ -201,7 +226,9 @@ def test_timeout_handling(model_factory):
     assert info["exit_status"] == "Submitted"
     assert info["submission"] == "recovered\n"
     # Should have timeout error message in observation
-    timed_out = [msg for msg in agent.messages if "timed out" in get_observation_text(msg)]
+    timed_out = [
+        msg for msg in agent.messages if "timed out" in get_observation_text(msg)
+    ]
     assert len(timed_out) == 1
 
 
@@ -215,7 +242,14 @@ def test_timeout_captures_partial_output(model_factory):
         model=factory(
             [
                 ("Output then sleep", [{"command": calculation_command}]),
-                ("Quick finish", [{"command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'recovered'"}]),
+                (
+                    "Quick finish",
+                    [
+                        {
+                            "command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'recovered'"
+                        }
+                    ],
+                ),
             ]
         ),
         env=LocalEnvironment(timeout=1),
@@ -224,7 +258,9 @@ def test_timeout_captures_partial_output(model_factory):
     info = agent.run("Test timeout with partial output")
     assert info["exit_status"] == "Submitted"
     assert info["submission"] == "recovered\n"
-    timed_out = [msg for msg in agent.messages if "timed out" in get_observation_text(msg)]
+    timed_out = [
+        msg for msg in agent.messages if "timed out" in get_observation_text(msg)
+    ]
     assert len(timed_out) == 1
     assert expected_output in get_observation_text(timed_out[0])
 
@@ -240,7 +276,11 @@ def test_multiple_steps_before_completion(model_factory):
                 ("Step 3", [{"command": "echo 'third'"}]),
                 (
                     "Final step",
-                    [{"command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'completed all steps'"}],
+                    [
+                        {
+                            "command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'completed all steps'"
+                        }
+                    ],
                 ),
             ]
         ),
@@ -262,7 +302,11 @@ def test_custom_config(model_factory):
             [
                 (
                     "Test response",
-                    [{"command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'custom config works'"}],
+                    [
+                        {
+                            "command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'custom config works'"
+                        }
+                    ],
                 )
             ]
         ),
@@ -298,7 +342,9 @@ def test_render_template_model_stats(model_factory):
     )
 
     # Make some calls through the agent to generate stats
-    agent.add_messages({"role": "system", "content": "test"}, {"role": "user", "content": "test"})
+    agent.add_messages(
+        {"role": "system", "content": "test"}, {"role": "user", "content": "test"}
+    )
     agent.query()
     agent.query()
 
@@ -314,7 +360,14 @@ def test_messages_include_timestamps(model_factory):
         model=factory(
             [
                 ("Response 1", [{"command": "echo 'test1'"}]),
-                ("Response 2", [{"command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'done'"}]),
+                (
+                    "Response 2",
+                    [
+                        {
+                            "command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'done'"
+                        }
+                    ],
+                ),
             ]
         ),
         env=LocalEnvironment(),
@@ -327,7 +380,9 @@ def test_messages_include_timestamps(model_factory):
     assistant_msgs = [msg for msg in agent.messages if is_assistant_message(msg)]
     assert all("timestamp" in msg.get("extra", {}) for msg in assistant_msgs)
     # Timestamps should be numeric (floats from time.time())
-    all_timestamped = [msg for msg in agent.messages if "timestamp" in msg.get("extra", {})]
+    all_timestamped = [
+        msg for msg in agent.messages if "timestamp" in msg.get("extra", {})
+    ]
     assert all(isinstance(msg["extra"]["timestamp"], float) for msg in all_timestamped)
 
 
@@ -338,7 +393,14 @@ def test_message_history_tracking(model_factory):
         model=factory(
             [
                 ("Response 1", [{"command": "echo 'test1'"}]),
-                ("Response 2", [{"command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'done'"}]),
+                (
+                    "Response 2",
+                    [
+                        {
+                            "command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'done'"
+                        }
+                    ],
+                ),
             ]
         ),
         env=LocalEnvironment(),
@@ -393,7 +455,14 @@ def test_observations_captured(model_factory):
             [
                 ("Step 1", [{"command": "echo 'first'"}]),
                 ("Step 2", [{"command": "echo 'second'"}]),
-                ("Final", [{"command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'done'"}]),
+                (
+                    "Final",
+                    [
+                        {
+                            "command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'done'"
+                        }
+                    ],
+                ),
             ]
         ),
         env=LocalEnvironment(),
@@ -401,7 +470,11 @@ def test_observations_captured(model_factory):
     )
 
     agent.run("Multi-step task")
-    observations = [get_observation_text(msg) for msg in agent.messages if is_observation_message(msg)]
+    observations = [
+        get_observation_text(msg)
+        for msg in agent.messages
+        if is_observation_message(msg)
+    ]
     assert len(observations) == 2
     assert "first" in observations[0]
     assert "second" in observations[1]
@@ -434,7 +507,9 @@ def test_wall_time_limit_template_vars(model_factory):
         env=LocalEnvironment(),
         **{**config, "wall_time_limit_seconds": 3600},
     )
-    agent.add_messages({"role": "system", "content": "test"}, {"role": "user", "content": "test"})
+    agent.add_messages(
+        {"role": "system", "content": "test"}, {"role": "user", "content": "test"}
+    )
     tvars = agent.get_template_vars()
     assert isinstance(tvars["elapsed_seconds"], int)
     assert tvars["wall_time_limit_seconds"] == 3600
@@ -447,7 +522,14 @@ def test_empty_actions_handling(model_factory):
         model=factory(
             [
                 ("No actions here", []),  # Empty actions list
-                ("Now with action", [{"command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'done'"}]),
+                (
+                    "Now with action",
+                    [
+                        {
+                            "command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'done'"
+                        }
+                    ],
+                ),
             ]
         ),
         env=LocalEnvironment(),
@@ -462,7 +544,8 @@ def test_empty_actions_handling(model_factory):
 
 class _FlakyToolcallModel(DeterministicToolcallModel):
     """Like DeterministicToolcallModel, but raises FormatError (as the real LitellmModel now does
-    on a truncated / no-tool-call turn) for any output marked {"_format_error": True}."""
+    on a truncated / no-tool-call turn) for any output marked {"_format_error": True}.
+    """
 
     def query(self, messages, **kwargs):
         self.current_index += 1
@@ -498,7 +581,12 @@ def test_format_error_counter_resets_on_success(toolcall_config):
     errors don't accumulate to the termination threshold."""
     good = make_tc_model([("listing", [{"command": "echo hello"}])]).config.outputs[0]
     submit = make_tc_model(
-        [("done", [{"command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho ok"}])]
+        [
+            (
+                "done",
+                [{"command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho ok"}],
+            )
+        ]
     ).config.outputs[0]
     # error, success (reset), error, submit -> never 2 in a row, so it must NOT terminate early.
     outputs = [{"_format_error": True}, good, {"_format_error": True}, submit]
@@ -514,7 +602,8 @@ def test_format_error_counter_resets_on_success(toolcall_config):
 
 class _BilledFormatErrorModel(DeterministicToolcallModel):
     """Bills the call and then fails to parse it, the way the real model classes do: the cost is
-    charged to the global stats and persisted on the FormatError before it propagates."""
+    charged to the global stats and persisted on the FormatError before it propagates.
+    """
 
     def query(self, messages, **kwargs):
         GLOBAL_MODEL_STATS.add(self.config.cost_per_call)
@@ -522,7 +611,10 @@ class _BilledFormatErrorModel(DeterministicToolcallModel):
             {
                 "role": "user",
                 "content": "No tool calls found in the response.",
-                "extra": {"interrupt_type": "FormatError", "cost": self.config.cost_per_call},
+                "extra": {
+                    "interrupt_type": "FormatError",
+                    "cost": self.config.cost_per_call,
+                },
             }
         )
 
@@ -534,7 +626,12 @@ def test_format_errors_count_against_cost_limit(toolcall_config, reset_global_st
     agent = DefaultAgent(
         model=_BilledFormatErrorModel(outputs=[], cost_per_call=1.0),
         env=LocalEnvironment(),
-        **{**toolcall_config, "cost_limit": 2.5, "step_limit": 8, "max_consecutive_format_errors": 0},
+        **{
+            **toolcall_config,
+            "cost_limit": 2.5,
+            "step_limit": 8,
+            "max_consecutive_format_errors": 0,
+        },
     )
 
     info = agent.run("Test billed format errors")

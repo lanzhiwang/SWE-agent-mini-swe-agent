@@ -19,10 +19,15 @@ def _reorder_anthropic_thinking_blocks(messages: list[dict]) -> list[dict]:
             content = msg["content"]
             thinking_blocks = [b for b in content if _is_anthropic_thinking_block(b)]
             if thinking_blocks:
-                other_blocks = [b for b in content if not _is_anthropic_thinking_block(b)]
+                other_blocks = [
+                    b for b in content if not _is_anthropic_thinking_block(b)
+                ]
                 if other_blocks:
                     msg = {**msg, "content": thinking_blocks + other_blocks}
                 else:
-                    msg = {**msg, "content": thinking_blocks + [{"type": "text", "text": ""}]}
+                    msg = {
+                        **msg,
+                        "content": thinking_blocks + [{"type": "text", "text": ""}],
+                    }
         result.append(msg)
     return result

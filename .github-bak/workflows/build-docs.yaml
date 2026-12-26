@@ -1,5 +1,4 @@
 name: build-docs
-
 on:
   push:
     branches:
@@ -10,12 +9,10 @@ on:
     branches:
       - main
       - v1
-
 # Prevent concurrent runs that could conflict when pushing to gh-pages
 concurrency:
   group: build-docs-${{ github.ref }}
   cancel-in-progress: false
-
 permissions:
   contents: write
 jobs:

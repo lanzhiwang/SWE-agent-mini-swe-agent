@@ -14,7 +14,9 @@ INSTANCE_ID = "example__repo.abc.combine_file__task"
 
 
 def _git(repo: Path, *args: str) -> str:
-    return subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True, text=True).stdout.strip()
+    return subprocess.run(
+        ["git", "-C", str(repo), *args], check=True, capture_output=True, text=True
+    ).stdout.strip()
 
 
 @pytest.fixture
@@ -47,12 +49,19 @@ def _run_benchmark(
     dataset.mkdir(parents=True)
     (dataset / "train.json").write_text(
         json.dumps(
-            [{"instance_id": instance_id, "problem_statement": "Fix the task bug"} for instance_id in instance_ids]
+            [
+                {"instance_id": instance_id, "problem_statement": "Fix the task bug"}
+                for instance_id in instance_ids
+            ]
         )
     )
     config = {
         "environment": {"environment_class": "local", "cwd": str(repo)},
-        "model": {"model_class": "deterministic", "model_name": "deterministic", "outputs": []},
+        "model": {
+            "model_class": "deterministic",
+            "model_name": "deterministic",
+            "outputs": [],
+        },
     }
     if startup_command is not None:
         config["run"] = {"env_startup_command": startup_command}
@@ -92,36 +101,62 @@ def _run_benchmark(
     if runner == "swebench":
         assert result.returncode == 0, logs
         statuses = yaml.safe_load(next(output.glob("exit_statuses_*.yaml")).read_text())
-        assert list(statuses["instances_by_exit_status"].values()) == [list(instance_ids)], logs
+        assert list(statuses["instances_by_exit_status"].values()) == [
+            list(instance_ids)
+        ], logs
         status = next(iter(statuses["instances_by_exit_status"]))
     else:
         assert result.returncode != 0, logs
-        status = "RuntimeError" if "Error executing startup command" in logs else "ValidationError"
+        status = (
+            "RuntimeError"
+            if "Error executing startup command" in logs
+            else "ValidationError"
+        )
     if status == "ValidationError":
-        assert "ValidationError" in logs and "system_template" in logs and "instance_template" in logs
+        assert (
+            "ValidationError" in logs
+            and "system_template" in logs
+            and "instance_template" in logs
+        )
     assert config_path.read_text() == yaml.safe_dump(config)
     return status, logs
 
 
 @pytest.mark.parametrize(
     ("runner", "subset"),
-    [(runner, subset) for runner in ("swebench", "swebench_single") for subset in ("smith", DATASET_MAPPING["smith"])],
+    [
+        (runner, subset)
+        for runner in ("swebench", "swebench_single")
+        for subset in ("smith", DATASET_MAPPING["smith"])
+    ],
 )
-def test_smith_checks_out_task_before_agent_initialization(tmp_path, task_repo, runner, subset):
+def test_smith_checks_out_task_before_agent_initialization(
+    tmp_path, task_repo, runner, subset
+):
     status, logs = _run_benchmark(tmp_path, task_repo, runner, subset)
     # Required agent templates are deliberately absent, so initialization stops before any model query.
     assert status == "ValidationError", logs
     assert "system_template" in logs and "instance_template" in logs
-    assert _git(task_repo, "rev-parse", "HEAD") == _git(task_repo, "rev-parse", INSTANCE_ID)
+    assert _git(task_repo, "rev-parse", "HEAD") == _git(
+        task_repo, "rev-parse", INSTANCE_ID
+    )
     assert (task_repo / "source.py").read_text() == "task bug\n"
 
 
 @pytest.mark.parametrize(
     ("runner", "subset"),
-    [(runner, subset) for runner in ("swebench", "swebench_single") for subset in ("smith", DATASET_MAPPING["smith"])],
+    [
+        (runner, subset)
+        for runner in ("swebench", "swebench_single")
+        for subset in ("smith", DATASET_MAPPING["smith"])
+    ],
 )
-def test_smith_missing_task_ref_fails_before_agent_initialization(tmp_path, task_repo, runner, subset):
-    status, logs = _run_benchmark(tmp_path, task_repo, runner, subset, instance_ids=("missing_task_ref",))
+def test_smith_missing_task_ref_fails_before_agent_initialization(
+    tmp_path, task_repo, runner, subset
+):
+    status, logs = _run_benchmark(
+        tmp_path, task_repo, runner, subset, instance_ids=("missing_task_ref",)
+    )
     assert status == "RuntimeError", logs
     assert "Error executing startup command" in logs and "missing_task_ref" in logs
     assert _git(task_repo, "branch", "--show-current") == "main"
@@ -134,11 +169,18 @@ def test_smith_missing_task_ref_fails_before_agent_initialization(tmp_path, task
         (runner, subset, startup_command)
         for runner in ("swebench", "swebench_single")
         for subset in ("smith", DATASET_MAPPING["smith"])
-        for startup_command in ("", "git checkout main && printf configured > startup.txt")
+        for startup_command in (
+            "",
+            "git checkout main && printf configured > startup.txt",
+        )
     ],
 )
-def test_smith_explicit_startup_command_overrides_default(tmp_path, task_repo, runner, subset, startup_command):
-    status, logs = _run_benchmark(tmp_path, task_repo, runner, subset, startup_command=startup_command)
+def test_smith_explicit_startup_command_overrides_default(
+    tmp_path, task_repo, runner, subset, startup_command
+):
+    status, logs = _run_benchmark(
+        tmp_path, task_repo, runner, subset, startup_command=startup_command
+    )
     assert status == "ValidationError", logs
     assert _git(task_repo, "branch", "--show-current") == "main"
     if startup_command:
@@ -168,7 +210,13 @@ def test_smith_batch_renders_startup_separately_for_each_instance(tmp_path, task
     (task_repo / "source.py").write_text("second task bug\n")
     _git(task_repo, "commit", "-am", "Second task bug")
     _git(task_repo, "checkout", "main")
-    status, logs = _run_benchmark(tmp_path, task_repo, "swebench", "smith", instance_ids=(INSTANCE_ID, second_instance))
+    status, logs = _run_benchmark(
+        tmp_path,
+        task_repo,
+        "swebench",
+        "smith",
+        instance_ids=(INSTANCE_ID, second_instance),
+    )
     assert status == "ValidationError", logs
     assert (task_repo / "source.py").read_text() == "second task bug\n"
     assert _git(task_repo, "reflog", "-2", "--format=%gs").splitlines() == [

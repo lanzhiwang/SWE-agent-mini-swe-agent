@@ -19,7 +19,9 @@ def mock_response():
     """Create a mock successful OpenRouter API response."""
     # Response must include bash block to avoid FormatError from parse_action
     return {
-        "choices": [{"message": {"content": "```mswea_bash_command\necho '2+2 equals 4'\n```"}}],
+        "choices": [
+            {"message": {"content": "```mswea_bash_command\necho '2+2 equals 4'\n```"}}
+        ],
         "usage": {
             "prompt_tokens": 16,
             "completion_tokens": 13,
@@ -41,7 +43,9 @@ def mock_response_no_cost():
     """Create a mock OpenRouter API response without cost information."""
     # Response must include bash block to avoid FormatError from parse_action
     return {
-        "choices": [{"message": {"content": "```mswea_bash_command\necho '2+2 equals 4'\n```"}}],
+        "choices": [
+            {"message": {"content": "```mswea_bash_command\necho '2+2 equals 4'\n```"}}
+        ],
         "usage": {"prompt_tokens": 16, "completion_tokens": 13, "total_tokens": 29},
     }
 
@@ -49,7 +53,9 @@ def mock_response_no_cost():
 def test_openrouter_model_successful_query(mock_response):
     """Test successful OpenRouter API query with cost tracking."""
     with patch.dict(os.environ, {"OPENROUTER_API_KEY": "test-key"}):
-        model = OpenRouterTextbasedModel(model_name="anthropic/claude-3.5-sonnet", model_kwargs={"temperature": 0.7})
+        model = OpenRouterTextbasedModel(
+            model_name="anthropic/claude-3.5-sonnet", model_kwargs={"temperature": 0.7}
+        )
 
         initial_cost = GLOBAL_MODEL_STATS.cost
 
@@ -82,7 +88,9 @@ def test_openrouter_model_successful_query(mock_response):
             assert payload["temperature"] == 0.7
 
             # Verify response
-            assert result["content"] == "```mswea_bash_command\necho '2+2 equals 4'\n```"
+            assert (
+                result["content"] == "```mswea_bash_command\necho '2+2 equals 4'\n```"
+            )
             assert result["extra"]["actions"] == [{"command": "echo '2+2 equals 4'"}]
             assert result["extra"]["response"] == mock_response
 
@@ -101,7 +109,9 @@ def test_openrouter_model_authentication_error():
             mock_response.status_code = 401
             mock_response.text = "Unauthorized"
             mock_post.return_value = mock_response
-            mock_post.return_value.raise_for_status.side_effect = requests.exceptions.HTTPError()
+            mock_post.return_value.raise_for_status.side_effect = (
+                requests.exceptions.HTTPError()
+            )
 
             messages = [{"role": "user", "content": "test"}]
 
@@ -134,7 +144,9 @@ def test_openrouter_model_no_cost_information(mock_response_no_cost):
 def test_openrouter_model_free_model_zero_cost(mock_response_no_cost):
     """Test that free models with zero cost work correctly when cost_tracking='ignore_errors' is set."""
     with patch.dict(os.environ, {"OPENROUTER_API_KEY": "test-key"}):
-        model = OpenRouterTextbasedModel(model_name="anthropic/claude-3.5-sonnet", cost_tracking="ignore_errors")
+        model = OpenRouterTextbasedModel(
+            model_name="anthropic/claude-3.5-sonnet", cost_tracking="ignore_errors"
+        )
 
         initial_cost = GLOBAL_MODEL_STATS.cost
 
@@ -149,7 +161,9 @@ def test_openrouter_model_free_model_zero_cost(mock_response_no_cost):
             result = model.query(messages)
 
             # Verify response
-            assert result["content"] == "```mswea_bash_command\necho '2+2 equals 4'\n```"
+            assert (
+                result["content"] == "```mswea_bash_command\necho '2+2 equals 4'\n```"
+            )
             assert result["extra"]["actions"] == [{"command": "echo '2+2 equals 4'"}]
             assert result["extra"]["response"] == mock_response_no_cost
 
@@ -169,7 +183,9 @@ def test_openrouter_model_free_model_zero_cost(mock_response_no_cost):
 def test_openrouter_model_invalid_cost_still_raises(usage):
     """Regression for #977: cost 0/None without a usable upstream cost must still raise."""
     response = {
-        "choices": [{"message": {"content": "```mswea_bash_command\necho '2+2 equals 4'\n```"}}],
+        "choices": [
+            {"message": {"content": "```mswea_bash_command\necho '2+2 equals 4'\n```"}}
+        ],
         "usage": usage,
     }
     with patch.dict(os.environ, {"OPENROUTER_API_KEY": "test-key"}):
@@ -180,7 +196,9 @@ def test_openrouter_model_invalid_cost_still_raises(usage):
             mock_post.return_value.json.return_value = response
             mock_post.return_value.raise_for_status.return_value = None
 
-            with pytest.raises(RuntimeError, match="No valid cost information available"):
+            with pytest.raises(
+                RuntimeError, match="No valid cost information available"
+            ):
                 model.query([{"role": "user", "content": "test"}])
 
 
@@ -188,7 +206,9 @@ def test_openrouter_model_zero_cost_with_upstream_cost_details():
     """Regression for #977: OpenRouter can report cost 0 for a billed call but tracks the actual
     spend in usage.cost_details.upstream_inference_cost; that value should be used."""
     response = {
-        "choices": [{"message": {"content": "```mswea_bash_command\necho '2+2 equals 4'\n```"}}],
+        "choices": [
+            {"message": {"content": "```mswea_bash_command\necho '2+2 equals 4'\n```"}}
+        ],
         "usage": {
             "prompt_tokens": 16,
             "completion_tokens": 13,
@@ -222,7 +242,8 @@ def test_openrouter_model_config():
     """Test OpenRouter model configuration."""
     with patch.dict(os.environ, {"OPENROUTER_API_KEY": "test-key"}):
         model = OpenRouterTextbasedModel(
-            model_name="anthropic/claude-3.5-sonnet", model_kwargs={"temperature": 0.5, "max_tokens": 1000}
+            model_name="anthropic/claude-3.5-sonnet",
+            model_kwargs={"temperature": 0.5, "max_tokens": 1000},
         )
 
         assert model.config.model_name == "anthropic/claude-3.5-sonnet"
@@ -233,7 +254,9 @@ def test_openrouter_model_config():
 def test_openrouter_model_get_template_vars():
     """Test get_template_vars method."""
     with patch.dict(os.environ, {"OPENROUTER_API_KEY": "test-key"}):
-        model = OpenRouterTextbasedModel(model_name="anthropic/claude-3.5-sonnet", model_kwargs={"temperature": 0.7})
+        model = OpenRouterTextbasedModel(
+            model_name="anthropic/claude-3.5-sonnet", model_kwargs={"temperature": 0.7}
+        )
 
         template_vars = model.get_template_vars()
 
@@ -253,7 +276,9 @@ def test_openrouter_model_no_api_key():
             mock_response.status_code = 401
             mock_response.text = "Unauthorized"
             mock_post.return_value = mock_response
-            mock_post.return_value.raise_for_status.side_effect = requests.exceptions.HTTPError()
+            mock_post.return_value.raise_for_status.side_effect = (
+                requests.exceptions.HTTPError()
+            )
 
             messages = [{"role": "user", "content": "test"}]
 

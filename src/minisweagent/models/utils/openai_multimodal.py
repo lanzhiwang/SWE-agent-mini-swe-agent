@@ -4,9 +4,7 @@ import copy
 import re
 from typing import Any
 
-DEFAULT_MULTIMODAL_REGEX = (
-    r"(?s)<MSWEA_MULTIMODAL_CONTENT><CONTENT_TYPE>(.+?)</CONTENT_TYPE>(.+?)</MSWEA_MULTIMODAL_CONTENT>"
-)
+DEFAULT_MULTIMODAL_REGEX = r"(?s)<MSWEA_MULTIMODAL_CONTENT><CONTENT_TYPE>(.+?)</CONTENT_TYPE>(.+?)</MSWEA_MULTIMODAL_CONTENT>"
 
 
 def _expand_content_string(*, content: str, pattern: str) -> list[dict]:
@@ -45,6 +43,8 @@ def expand_multimodal_content(content: Any, *, pattern: str) -> Any:
     if isinstance(content, dict):
         if "content" not in content:
             return content
-        content["content"] = expand_multimodal_content(content["content"], pattern=pattern)
+        content["content"] = expand_multimodal_content(
+            content["content"], pattern=pattern
+        )
         return content
     return str(content)

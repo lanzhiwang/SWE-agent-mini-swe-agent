@@ -41,7 +41,9 @@ def parse_toolcall_actions(
         raise FormatError(
             {
                 "role": "user",
-                "content": Template(format_error_template, undefined=StrictUndefined).render(
+                "content": Template(
+                    format_error_template, undefined=StrictUndefined
+                ).render(
                     error="No tool calls found in the response. Every response MUST include at least one tool call.",
                     actions=[],
                     has_tool_calls=False,
@@ -66,8 +68,13 @@ def parse_toolcall_actions(
             raise FormatError(
                 {
                     "role": "user",
-                    "content": Template(format_error_template, undefined=StrictUndefined).render(
-                        actions=[], error=error_msg.strip(), has_tool_calls=True, **template_kwargs
+                    "content": Template(
+                        format_error_template, undefined=StrictUndefined
+                    ).render(
+                        actions=[],
+                        error=error_msg.strip(),
+                        has_tool_calls=True,
+                        **template_kwargs,
                     ),
                     "extra": {"interrupt_type": "FormatError"},
                 }
@@ -85,7 +92,11 @@ def format_toolcall_observation_messages(
     multimodal_regex: str = "",
 ) -> list[dict]:
     """Format execution outputs into tool result messages."""
-    not_executed = {"output": "", "returncode": -1, "exception_info": "action was not executed"}
+    not_executed = {
+        "output": "",
+        "returncode": -1,
+        "exception_info": "action was not executed",
+    }
     padded_outputs = outputs + [not_executed] * (len(actions) - len(outputs))
     results = []
     for action, output in zip(actions, padded_outputs):

@@ -68,22 +68,34 @@ class BubblewrapEnvironmentConfig(BaseModel):
 
 class BubblewrapEnvironment:
     def __init__(
-        self, *, config_class: type = BubblewrapEnvironmentConfig, logger: logging.Logger | None = None, **kwargs
+        self,
+        *,
+        config_class: type = BubblewrapEnvironmentConfig,
+        logger: logging.Logger | None = None,
+        **kwargs,
     ):
         """This class executes bash commands in a bubblewrap environment and a separate working
         directory for each environment. See `BubblewrapEnvironmentConfig` for kwargs.
         """
         self.logger = logger or logging.getLogger("minisweagent.environment")
         self.config = config_class(**kwargs)
-        self.working_dir = Path(tempfile.gettempdir()) / f"minisweagent-{uuid.uuid4().hex[:8]}"
+        self.working_dir = (
+            Path(tempfile.gettempdir()) / f"minisweagent-{uuid.uuid4().hex[:8]}"
+        )
         self.working_dir.mkdir(parents=True, exist_ok=True)
 
-    def execute(self, action: dict, cwd: str = "", *, timeout: int | None = None) -> dict[str, Any]:
+    def execute(
+        self, action: dict, cwd: str = "", *, timeout: int | None = None
+    ) -> dict[str, Any]:
         """Execute a command in the bubblewrap environment and return the result as a dict."""
         command = action.get("command", "")
         cwd = cwd or self.config.cwd or str(self.working_dir)
 
-        cmd = [self.config.executable] + self.config.wrapper_args + ["--bind", cwd, cwd, "--chdir", cwd]
+        cmd = (
+            [self.config.executable]
+            + self.config.wrapper_args
+            + ["--bind", cwd, cwd, "--chdir", cwd]
+        )
 
         # Add environment variables
         for key, value in self.config.env.items():
@@ -101,11 +113,17 @@ class BubblewrapEnvironment:
                 stdout=subprocess.PIPE,
                 stderr=subprocess.STDOUT,
             )
-            output = {"output": result.stdout, "returncode": result.returncode, "exception_info": ""}
+            output = {
+                "output": result.stdout,
+                "returncode": result.returncode,
+                "exception_info": "",
+            }
         except Exception as e:
             raw_output = getattr(e, "output", None)
             raw_output = (
-                raw_output.decode("utf-8", errors="replace") if isinstance(raw_output, bytes) else (raw_output or "")
+                raw_output.decode("utf-8", errors="replace")
+                if isinstance(raw_output, bytes)
+                else (raw_output or "")
             )
             output = {
                 "output": raw_output,
@@ -119,7 +137,11 @@ class BubblewrapEnvironment:
     def _check_finished(self, output: dict):
         """Raises Submitted if the output indicates task completion."""
         lines = output.get("output", "").lstrip().splitlines(keepends=True)
-        if lines and lines[0].strip() == "COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT" and output["returncode"] == 0:
+        if (
+            lines
+            and lines[0].strip() == "COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT"
+            and output["returncode"] == 0
+        ):
             submission = "".join(lines[1:])
             raise Submitted(
                 {
@@ -138,7 +160,9 @@ class BubblewrapEnvironment:
         self.cleanup()
 
     def get_template_vars(self, **kwargs) -> dict[str, Any]:
-        return recursive_merge(self.config.model_dump(), platform.uname()._asdict(), kwargs)
+        return recursive_merge(
+            self.config.model_dump(), platform.uname()._asdict(), kwargs
+        )
 
     def serialize(self) -> dict:
         return {

@@ -36,7 +36,11 @@ class SingularityEnvironmentConfig(BaseModel):
 
 class SingularityEnvironment:
     def __init__(
-        self, *, config_class: type = SingularityEnvironmentConfig, logger: logging.Logger | None = None, **kwargs
+        self,
+        *,
+        config_class: type = SingularityEnvironmentConfig,
+        logger: logging.Logger | None = None,
+        **kwargs,
     ):
         """Singularity environment. See `SingularityEnvironmentConfig` for kwargs."""
         self.logger = logger or logging.getLogger("minisweagent.environment")
@@ -47,10 +51,18 @@ class SingularityEnvironment:
         # Building the sandbox can fail (very rarely), so we retry it
         max_retries = self.config.sandbox_build_retries
         for attempt in range(max_retries):
-            sandbox_dir = Path(tempfile.gettempdir()) / f"minisweagent-{uuid.uuid4().hex[:8]}"
+            sandbox_dir = (
+                Path(tempfile.gettempdir()) / f"minisweagent-{uuid.uuid4().hex[:8]}"
+            )
             try:
                 subprocess.run(
-                    [self.config.executable, "build", "--sandbox", sandbox_dir, self.config.image],
+                    [
+                        self.config.executable,
+                        "build",
+                        "--sandbox",
+                        sandbox_dir,
+                        self.config.image,
+                    ],
                     check=True,
                     capture_output=True,
                 )
@@ -77,10 +89,17 @@ class SingularityEnvironment:
             }
         }
 
-    def execute(self, action: dict, cwd: str = "", *, timeout: int | None = None) -> dict[str, Any]:
+    def execute(
+        self, action: dict, cwd: str = "", *, timeout: int | None = None
+    ) -> dict[str, Any]:
         """Execute a command in a Singularity container and return the result as a dict."""
         command = action.get("command", "")
-        cmd = [self.config.executable, *self.config.global_args, "exec", *self.config.exec_args]
+        cmd = [
+            self.config.executable,
+            *self.config.global_args,
+            "exec",
+            *self.config.exec_args,
+        ]
 
         work_dir = cwd or self.config.cwd
         if work_dir and work_dir != "/":
@@ -103,11 +122,17 @@ class SingularityEnvironment:
                 stdout=subprocess.PIPE,
                 stderr=subprocess.STDOUT,
             )
-            output = {"output": result.stdout, "returncode": result.returncode, "exception_info": ""}
+            output = {
+                "output": result.stdout,
+                "returncode": result.returncode,
+                "exception_info": "",
+            }
         except Exception as e:
             raw_output = getattr(e, "output", None)
             raw_output = (
-                raw_output.decode("utf-8", errors="replace") if isinstance(raw_output, bytes) else (raw_output or "")
+                raw_output.decode("utf-8", errors="replace")
+                if isinstance(raw_output, bytes)
+                else (raw_output or "")
             )
             output = {
                 "output": raw_output,
@@ -121,7 +146,11 @@ class SingularityEnvironment:
     def _check_finished(self, output: dict):
         """Raises Submitted if the output indicates task completion."""
         lines = output.get("output", "").lstrip().splitlines(keepends=True)
-        if lines and lines[0].strip() == "COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT" and output["returncode"] == 0:
+        if (
+            lines
+            and lines[0].strip() == "COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT"
+            and output["returncode"] == 0
+        ):
             submission = "".join(lines[1:])
             raise Submitted(
                 {

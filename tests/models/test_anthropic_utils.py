@@ -80,11 +80,19 @@ from minisweagent.models.utils.anthropic_utils import _reorder_anthropic_thinkin
         ),
         # Only thinking blocks - adds empty text block
         (
-            [{"role": "assistant", "content": [{"type": "thinking", "thinking": "..."}]}],
             [
                 {
                     "role": "assistant",
-                    "content": [{"type": "thinking", "thinking": "..."}, {"type": "text", "text": ""}],
+                    "content": [{"type": "thinking", "thinking": "..."}],
+                }
+            ],
+            [
+                {
+                    "role": "assistant",
+                    "content": [
+                        {"type": "thinking", "thinking": "..."},
+                        {"type": "text", "text": ""},
+                    ],
                 }
             ],
         ),
@@ -103,14 +111,20 @@ from minisweagent.models.utils.anthropic_utils import _reorder_anthropic_thinkin
             [
                 {
                     "role": "assistant",
-                    "content": [{"type": "text", "text": "hi"}, {"type": "thinking", "thinking": "..."}],
+                    "content": [
+                        {"type": "text", "text": "hi"},
+                        {"type": "thinking", "thinking": "..."},
+                    ],
                     "extra_field": "preserved",
                 }
             ],
             [
                 {
                     "role": "assistant",
-                    "content": [{"type": "thinking", "thinking": "..."}, {"type": "text", "text": "hi"}],
+                    "content": [
+                        {"type": "thinking", "thinking": "..."},
+                        {"type": "text", "text": "hi"},
+                    ],
                     "extra_field": "preserved",
                 }
             ],

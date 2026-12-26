@@ -28,8 +28,13 @@ def mock_prompts(side_effect):
         def se(*args, **kwargs):
             return next(it)
 
-    with patch("minisweagent.agents.utils.prompt_user.prompt_session.prompt", side_effect=se):
-        with patch("minisweagent.agents.utils.prompt_user._multiline_prompt_session.prompt", side_effect=se):
+    with patch(
+        "minisweagent.agents.utils.prompt_user.prompt_session.prompt", side_effect=se
+    ):
+        with patch(
+            "minisweagent.agents.utils.prompt_user._multiline_prompt_session.prompt",
+            side_effect=se,
+        ):
             yield
 
 
@@ -51,12 +56,19 @@ def get_text(msg: dict) -> str:
 # --- Model factory functions ---
 
 
-def make_text_model(outputs_spec: list[tuple[str, list[dict]]], **kwargs) -> DeterministicModel:
+def make_text_model(
+    outputs_spec: list[tuple[str, list[dict]]], **kwargs
+) -> DeterministicModel:
     """Create a DeterministicModel from a list of (content, actions) tuples."""
-    return DeterministicModel(outputs=[make_output(content, actions) for content, actions in outputs_spec], **kwargs)
+    return DeterministicModel(
+        outputs=[make_output(content, actions) for content, actions in outputs_spec],
+        **kwargs,
+    )
 
 
-def make_tc_model(outputs_spec: list[tuple[str, list[dict]]], **kwargs) -> DeterministicToolcallModel:
+def make_tc_model(
+    outputs_spec: list[tuple[str, list[dict]]], **kwargs
+) -> DeterministicToolcallModel:
     """Create a DeterministicToolcallModel from a list of (content, actions) tuples."""
     outputs = []
     for i, (content, actions) in enumerate(outputs_spec):
@@ -64,12 +76,17 @@ def make_tc_model(outputs_spec: list[tuple[str, list[dict]]], **kwargs) -> Deter
         tool_calls = []
         for j, action in enumerate(actions):
             tool_call_id = f"call_{i}_{j}"
-            tc_actions.append({"command": action["command"], "tool_call_id": tool_call_id})
+            tc_actions.append(
+                {"command": action["command"], "tool_call_id": tool_call_id}
+            )
             tool_calls.append(
                 {
                     "id": tool_call_id,
                     "type": "function",
-                    "function": {"name": "bash", "arguments": f'{{"command": "{action["command"]}"}}'},
+                    "function": {
+                        "name": "bash",
+                        "arguments": f'{{"command": "{action["command"]}"}}',
+                    },
                 }
             )
         outputs.append(make_toolcall_output(content, tool_calls, tc_actions))
@@ -85,7 +102,9 @@ def make_response_api_model(
         api_actions = []
         for j, action in enumerate(actions):
             tool_call_id = f"call_resp_{i}_{j}"
-            api_actions.append({"command": action["command"], "tool_call_id": tool_call_id})
+            api_actions.append(
+                {"command": action["command"], "tool_call_id": tool_call_id}
+            )
         outputs.append(make_response_api_output(content, api_actions))
     return DeterministicResponseAPIToolcallModel(outputs=outputs, **kwargs)
 
@@ -137,7 +156,14 @@ def test_successful_completion_with_confirmation(model_factory):
         agent = InteractiveAgent(
             model=factory(
                 [
-                    ("Finishing", [{"command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'completed'"}]),
+                    (
+                        "Finishing",
+                        [
+                            {
+                                "command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'completed'"
+                            }
+                        ],
+                    ),
                 ]
             ),
             env=LocalEnvironment(),
@@ -164,7 +190,14 @@ def test_action_rejection_and_recovery(model_factory):
             model=factory(
                 [
                     ("First try", [{"command": "echo 'first attempt'"}]),
-                    ("Second try", [{"command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'recovered'"}]),
+                    (
+                        "Second try",
+                        [
+                            {
+                                "command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'recovered'"
+                            }
+                        ],
+                    ),
                 ]
             ),
             env=LocalEnvironment(),
@@ -176,7 +209,11 @@ def test_action_rejection_and_recovery(model_factory):
         assert info["submission"] == "recovered\n"
         assert agent.n_calls == 2
         # Should have rejection message in conversation
-        rejection_messages = [msg for msg in agent.messages if "User rejected this action" in get_text(msg)]
+        rejection_messages = [
+            msg
+            for msg in agent.messages
+            if "User rejected this action" in get_text(msg)
+        ]
         assert len(rejection_messages) == 1
 
 
@@ -193,7 +230,14 @@ def test_yolo_mode_activation(model_factory):
         agent = InteractiveAgent(
             model=factory(
                 [
-                    ("Test command", [{"command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'yolo works'"}]),
+                    (
+                        "Test command",
+                        [
+                            {
+                                "command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'yolo works'"
+                            }
+                        ],
+                    ),
                 ]
             ),
             env=LocalEnvironment(),
@@ -220,7 +264,14 @@ def test_help_command(model_factory):
             agent = InteractiveAgent(
                 model=factory(
                     [
-                        ("Test help", [{"command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'help shown'"}]),
+                        (
+                            "Test help",
+                            [
+                                {
+                                    "command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'help shown'"
+                                }
+                            ],
+                        ),
                     ]
                 ),
                 env=LocalEnvironment(),
@@ -231,7 +282,9 @@ def test_help_command(model_factory):
             assert info["exit_status"] == "Submitted"
             assert info["submission"] == "help shown\n"
             # Check that help was printed
-            help_calls = [call for call in mock_print.call_args_list if "/y" in str(call)]
+            help_calls = [
+                call for call in mock_print.call_args_list if "/y" in str(call)
+            ]
             assert len(help_calls) > 0
 
 
@@ -244,7 +297,11 @@ def test_whitelisted_actions_skip_confirmation(model_factory):
                 [
                     (
                         "Whitelisted",
-                        [{"command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'no confirmation needed'"}],
+                        [
+                            {
+                                "command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'no confirmation needed'"
+                            }
+                        ],
                     ),
                 ]
             ),
@@ -261,7 +318,11 @@ def test_whitelisted_actions_skip_confirmation(model_factory):
 
 
 def _test_interruption_helper(
-    factory, config, interruption_input, expected_message_fragment, problem_statement="Test interruption"
+    factory,
+    config,
+    interruption_input,
+    expected_message_fragment,
+    problem_statement="Test interruption",
 ):
     """Helper function for testing interruption scenarios."""
     agent = InteractiveAgent(
@@ -270,7 +331,11 @@ def _test_interruption_helper(
                 ("Initial step", [{"command": "echo 'will be interrupted'"}]),
                 (
                     "Recovery",
-                    [{"command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'recovered from interrupt'"}],
+                    [
+                        {
+                            "command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'recovered from interrupt'"
+                        }
+                    ],
                 ),
             ]
         ),
@@ -306,7 +371,9 @@ def _test_interruption_helper(
     assert info["exit_status"] == "Submitted"
     assert info["submission"] == "recovered from interrupt\n"
     # Check that the expected interruption message was added
-    interrupt_messages = [msg for msg in agent.messages if expected_message_fragment in get_text(msg)]
+    interrupt_messages = [
+        msg for msg in agent.messages if expected_message_fragment in get_text(msg)
+    ]
     assert len(interrupt_messages) == 1
 
     return agent, interrupt_messages[0]
@@ -315,7 +382,9 @@ def _test_interruption_helper(
 def test_interruption_handling_with_message(model_factory):
     """Test that interruption with user message is handled properly."""
     factory, config = model_factory
-    agent, interrupt_message = _test_interruption_helper(factory, config, "User interrupted", "Interrupted by user")
+    agent, interrupt_message = _test_interruption_helper(
+        factory, config, "User interrupted", "Interrupted by user"
+    )
 
     # Additional verification specific to this test
     assert "User interrupted" in get_text(interrupt_message)
@@ -345,7 +414,11 @@ def test_multiple_confirmations_and_commands(model_factory):
                     ("First action", [{"command": "echo 'first'"}]),
                     (
                         "Second action",
-                        [{"command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'complex flow completed'"}],
+                        [
+                            {
+                                "command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'complex flow completed'"
+                            }
+                        ],
                     ),
                 ]
             ),
@@ -369,7 +442,11 @@ def test_non_whitelisted_action_requires_confirmation(model_factory):
                 [
                     (
                         "Non-whitelisted",
-                        [{"command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'confirmed'"}],
+                        [
+                            {
+                                "command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'confirmed'"
+                            }
+                        ],
                     ),
                 ]
             ),
@@ -429,7 +506,11 @@ def test_human_mode_switch_to_yolo(model_factory):
                 [
                     (
                         "LM action",
-                        [{"command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'switched to yolo'"}],
+                        [
+                            {
+                                "command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'switched to yolo'"
+                            }
+                        ],
                     ),
                 ]
             ),
@@ -462,7 +543,11 @@ def test_human_mode_switch_to_confirm(model_factory):
                 [
                     (
                         "LM action",
-                        [{"command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'switched to confirm'"}],
+                        [
+                            {
+                                "command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'switched to confirm'"
+                            }
+                        ],
                     ),
                 ]
             ),
@@ -509,7 +594,9 @@ def test_confirmation_mode_switch_to_human_with_rejection(model_factory):
         assert info["submission"] == "human command after rejection\n"
         assert agent.config.mode == "human"
         # Should have rejection message
-        rejection_messages = [msg for msg in agent.messages if "Switching to human mode" in get_text(msg)]
+        rejection_messages = [
+            msg for msg in agent.messages if "Switching to human mode" in get_text(msg)
+        ]
         assert len(rejection_messages) == 1
 
 
@@ -527,7 +614,11 @@ def test_confirmation_mode_switch_to_yolo_and_continue(model_factory):
                 [
                     (
                         "LM action",
-                        [{"command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'switched and continued'"}],
+                        [
+                            {
+                                "command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'switched and continued'"
+                            }
+                        ],
                     ),
                 ]
             ),
@@ -553,7 +644,11 @@ def test_mode_switch_during_keyboard_interrupt(model_factory):
                 ("Initial step", [{"command": "echo 'will be interrupted'"}]),
                 (
                     "Recovery",
-                    [{"command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'recovered after mode switch'"}],
+                    [
+                        {
+                            "command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'recovered after mode switch'"
+                        }
+                    ],
                 ),
             ]
         ),
@@ -588,7 +683,11 @@ def test_mode_switch_during_keyboard_interrupt(model_factory):
     assert info["submission"] == "recovered after mode switch\n"
     assert agent.config.mode == "yolo"
     # Should have interruption message
-    interrupt_messages = [msg for msg in agent.messages if "Temporary interruption caught" in get_text(msg)]
+    interrupt_messages = [
+        msg
+        for msg in agent.messages
+        if "Temporary interruption caught" in get_text(msg)
+    ]
     assert len(interrupt_messages) == 1
 
 
@@ -607,7 +706,11 @@ def test_already_in_mode_behavior(model_factory):
                 [
                     (
                         "Test action",
-                        [{"command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'already in mode'"}],
+                        [
+                            {
+                                "command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'already in mode'"
+                            }
+                        ],
                     ),
                 ]
             ),
@@ -640,7 +743,11 @@ def test_all_mode_transitions_yolo_to_others(model_factory):
                     ("First action", [{"command": "echo 'yolo action'"}]),
                     (
                         "Second action",
-                        [{"command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'confirm action'"}],
+                        [
+                            {
+                                "command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'confirm action'"
+                            }
+                        ],
                     ),
                 ]
             ),
@@ -713,7 +820,11 @@ def test_help_command_from_different_contexts(model_factory):
                     [
                         (
                             "Test action",
-                            [{"command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'help works'"}],
+                            [
+                                {
+                                    "command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'help works'"
+                                }
+                            ],
                         ),
                     ]
                 ),
@@ -728,7 +839,11 @@ def test_help_command_from_different_contexts(model_factory):
             assert info["exit_status"] == "Submitted"
             assert info["submission"] == "help works\n"
             # Verify help was shown
-            help_calls = [call for call in mock_print.call_args_list if "Current mode: " in str(call)]
+            help_calls = [
+                call
+                for call in mock_print.call_args_list
+                if "Current mode: " in str(call)
+            ]
             assert len(help_calls) > 0
 
 
@@ -756,7 +871,11 @@ def test_help_command_from_human_mode(model_factory):
             assert info["exit_status"] == "Submitted"
             assert info["submission"] == "help in human mode\n"
             # Verify help was shown
-            help_calls = [call for call in mock_print.call_args_list if "Current mode: " in str(call)]
+            help_calls = [
+                call
+                for call in mock_print.call_args_list
+                if "Current mode: " in str(call)
+            ]
             assert len(help_calls) > 0
 
 
@@ -768,7 +887,14 @@ def test_complex_mode_switching_sequence(model_factory):
             [
                 ("Action 1", [{"command": "echo 'action1'"}]),
                 ("Action 2", [{"command": "echo 'action2'"}]),
-                ("Action 3", [{"command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'final action'"}]),
+                (
+                    "Action 3",
+                    [
+                        {
+                            "command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'final action'"
+                        }
+                    ],
+                ),
             ]
         ),
         env=LocalEnvironment(),
@@ -840,9 +966,13 @@ def test_limits_exceeded_with_user_continuation(model_factory):
     # Mock input() to provide new limits when prompted (simulating an
     # interactive terminal, so isatty() must report True).
     with patch.object(InteractiveAgent, "_stdin_is_interactive", return_value=True):
-        with patch("builtins.input", side_effect=["10", "5.0"]):  # New step_limit=10, cost_limit=5.0
+        with patch(
+            "builtins.input", side_effect=["10", "5.0"]
+        ):  # New step_limit=10, cost_limit=5.0
             with mock_prompts([""]):  # No new task
-                with patch("minisweagent.agents.interactive.console.print"):  # Suppress console output
+                with patch(
+                    "minisweagent.agents.interactive.console.print"
+                ):  # Suppress console output
                     info = agent.run("Test limits exceeded with continuation")
 
     assert info["exit_status"] == "Submitted"
@@ -916,12 +1046,16 @@ def test_limits_exceeded_non_interactive_stops_cleanly(model_factory):
     )
 
     with patch.object(InteractiveAgent, "_stdin_is_interactive", return_value=False):
-        with patch("builtins.input", side_effect=AssertionError("input() must not be called")) as mock_in:
+        with patch(
+            "builtins.input", side_effect=AssertionError("input() must not be called")
+        ) as mock_in:
             with patch("minisweagent.agents.interactive.console.print"):
                 info = agent.run("Test non-interactive limit stop")
 
     assert info["exit_status"] == "LimitsExceeded"
-    assert agent.n_calls == 1  # one model call happened, the next was blocked by the limit
+    assert (
+        agent.n_calls == 1
+    )  # one model call happened, the next was blocked by the limit
     mock_in.assert_not_called()
 
 
@@ -933,12 +1067,20 @@ def test_time_exceeded_never_prompts(model_factory):
     agent = InteractiveAgent(
         model=factory([("Step 1", [{"command": "echo 'first step'"}])]),
         env=LocalEnvironment(),
-        **{**config, "step_limit": 10, "cost_limit": 100.0, "wall_time_limit_seconds": 1, "mode": "yolo"},
+        **{
+            **config,
+            "step_limit": 10,
+            "cost_limit": 100.0,
+            "wall_time_limit_seconds": 1,
+            "mode": "yolo",
+        },
     )
     agent._start_time = 0  # force the wall-clock budget to be already exhausted
 
     with patch.object(InteractiveAgent, "_stdin_is_interactive", return_value=True):
-        with patch("builtins.input", side_effect=AssertionError("input() must not be called")) as mock_in:
+        with patch(
+            "builtins.input", side_effect=AssertionError("input() must not be called")
+        ) as mock_in:
             with patch("minisweagent.agents.interactive.console.print"):
                 info = agent.run("Test time-exceeded clean stop")
 
@@ -963,11 +1105,19 @@ def test_continue_after_completion_with_new_task(model_factory):
                 [
                     (
                         "First task",
-                        [{"command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'first task completed'"}],
+                        [
+                            {
+                                "command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'first task completed'"
+                            }
+                        ],
                     ),
                     (
                         "Second task",
-                        [{"command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'new task completed'"}],
+                        [
+                            {
+                                "command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'new task completed'"
+                            }
+                        ],
                     ),
                 ]
             ),
@@ -981,7 +1131,9 @@ def test_continue_after_completion_with_new_task(model_factory):
         assert agent.n_calls == 2
         # Should have the new task message in conversation
         new_task_messages = [
-            msg for msg in agent.messages if "The user added a new task: Create a new file" in get_text(msg)
+            msg
+            for msg in agent.messages
+            if "The user added a new task: Create a new file" in get_text(msg)
         ]
         assert len(new_task_messages) == 1
 
@@ -1000,7 +1152,11 @@ def test_continue_after_completion_without_new_task(model_factory):
                 [
                     (
                         "Task completion",
-                        [{"command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'original task completed'"}],
+                        [
+                            {
+                                "command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'original task completed'"
+                            }
+                        ],
                     ),
                 ]
             ),
@@ -1013,7 +1169,11 @@ def test_continue_after_completion_without_new_task(model_factory):
         assert info["submission"] == "original task completed\n"
         assert agent.n_calls == 1
         # Should not have any new task messages
-        new_task_messages = [msg for msg in agent.messages if "The user added a new task" in get_text(msg)]
+        new_task_messages = [
+            msg
+            for msg in agent.messages
+            if "The user added a new task" in get_text(msg)
+        ]
         assert len(new_task_messages) == 0
 
 
@@ -1033,9 +1193,30 @@ def test_continue_after_completion_multiple_cycles(model_factory):
         agent = InteractiveAgent(
             model=factory(
                 [
-                    ("First", [{"command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'first completed'"}]),
-                    ("Second", [{"command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'second completed'"}]),
-                    ("Third", [{"command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'third completed'"}]),
+                    (
+                        "First",
+                        [
+                            {
+                                "command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'first completed'"
+                            }
+                        ],
+                    ),
+                    (
+                        "Second",
+                        [
+                            {
+                                "command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'second completed'"
+                            }
+                        ],
+                    ),
+                    (
+                        "Third",
+                        [
+                            {
+                                "command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'third completed'"
+                            }
+                        ],
+                    ),
                 ]
             ),
             env=LocalEnvironment(),
@@ -1047,7 +1228,11 @@ def test_continue_after_completion_multiple_cycles(model_factory):
         assert info["submission"] == "third completed\n"
         assert agent.n_calls == 3
         # Should have both new task messages
-        new_task_messages = [msg for msg in agent.messages if "The user added a new task" in get_text(msg)]
+        new_task_messages = [
+            msg
+            for msg in agent.messages
+            if "The user added a new task" in get_text(msg)
+        ]
         assert len(new_task_messages) == 2
         assert "Second task" in get_text(new_task_messages[0])
         assert "Third task" in get_text(new_task_messages[1])
@@ -1065,10 +1250,21 @@ def test_continue_after_completion_in_yolo_mode(model_factory):
         agent = InteractiveAgent(
             model=factory(
                 [
-                    ("First", [{"command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'first completed'"}]),
+                    (
+                        "First",
+                        [
+                            {
+                                "command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'first completed'"
+                            }
+                        ],
+                    ),
                     (
                         "Second",
-                        [{"command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'second task completed'"}],
+                        [
+                            {
+                                "command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'second task completed'"
+                            }
+                        ],
                     ),
                 ]
             ),
@@ -1085,18 +1281,29 @@ def test_continue_after_completion_in_yolo_mode(model_factory):
         assert agent.config.mode == "yolo"
         assert agent.n_calls == 2
         # Should have the new task message
-        new_task_messages = [msg for msg in agent.messages if "Create a second task" in get_text(msg)]
+        new_task_messages = [
+            msg for msg in agent.messages if "Create a second task" in get_text(msg)
+        ]
         assert len(new_task_messages) == 1
 
 
 def test_confirm_exit_enabled_asks_for_confirmation(model_factory):
     """Test that when confirm_exit=True, agent asks for confirmation before finishing."""
     factory, config = model_factory
-    with mock_prompts(["", ""]):  # Confirm action, then no new task (empty string to exit)
+    with mock_prompts(
+        ["", ""]
+    ):  # Confirm action, then no new task (empty string to exit)
         agent = InteractiveAgent(
             model=factory(
                 [
-                    ("Finishing", [{"command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'completed'"}]),
+                    (
+                        "Finishing",
+                        [
+                            {
+                                "command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'completed'"
+                            }
+                        ],
+                    ),
                 ]
             ),
             env=LocalEnvironment(),
@@ -1119,7 +1326,14 @@ def test_confirm_exit_disabled_exits_immediately(model_factory):
         agent = InteractiveAgent(
             model=factory(
                 [
-                    ("Finishing", [{"command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'completed'"}]),
+                    (
+                        "Finishing",
+                        [
+                            {
+                                "command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'completed'"
+                            }
+                        ],
+                    ),
                 ]
             ),
             env=LocalEnvironment(),
@@ -1149,10 +1363,21 @@ def test_confirm_exit_with_new_task_continues_execution(model_factory):
         agent = InteractiveAgent(
             model=factory(
                 [
-                    ("First task", [{"command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'first done'"}]),
+                    (
+                        "First task",
+                        [
+                            {
+                                "command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'first done'"
+                            }
+                        ],
+                    ),
                     (
                         "Additional task",
-                        [{"command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'additional done'"}],
+                        [
+                            {
+                                "command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'additional done'"
+                            }
+                        ],
                     ),
                 ]
             ),
@@ -1168,7 +1393,9 @@ def test_confirm_exit_with_new_task_continues_execution(model_factory):
         assert info["submission"] == "additional done\n"
         assert agent.n_calls == 2
         # Check that the new task was added to the conversation
-        new_task_messages = [msg for msg in agent.messages if "Please do one more thing" in get_text(msg)]
+        new_task_messages = [
+            msg for msg in agent.messages if "Please do one more thing" in get_text(msg)
+        ]
         assert len(new_task_messages) == 1
 
 
@@ -1223,7 +1450,16 @@ def test_submission_help_then_human_mode(model_factory):
         with patch("minisweagent.agents.interactive.console.print") as mock_print:
             agent = InteractiveAgent(
                 model=factory(
-                    [("Finishing", [{"command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'initial'"}])],
+                    [
+                        (
+                            "Finishing",
+                            [
+                                {
+                                    "command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'initial'"
+                                }
+                            ],
+                        )
+                    ],
                 ),
                 env=LocalEnvironment(),
                 **{**config, "mode": "yolo"},
@@ -1245,7 +1481,16 @@ def test_submission_enter_quits(model_factory):
     with mock_prompts([""]):  # At submission prompt: Enter to quit
         agent = InteractiveAgent(
             model=factory(
-                [("Finishing", [{"command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'completed'"}])],
+                [
+                    (
+                        "Finishing",
+                        [
+                            {
+                                "command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'completed'"
+                            }
+                        ],
+                    )
+                ],
             ),
             env=LocalEnvironment(),
             **{**config, "mode": "yolo"},

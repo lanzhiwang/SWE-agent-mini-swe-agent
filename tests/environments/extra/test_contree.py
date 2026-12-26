@@ -32,7 +32,9 @@ def _make_env(**kwargs) -> ContreeEnvironment:
     return env
 
 
-def _setup_session(env: ContreeEnvironment, stdout: str = "", stderr: str = "", exit_code: int = 0):
+def _setup_session(
+    env: ContreeEnvironment, stdout: str = "", stderr: str = "", exit_code: int = 0
+):
     env.session.stdout = stdout
     env.session.stderr = stderr
     env.session.exit_code = exit_code
@@ -73,7 +75,10 @@ def test_execute_quotes_interpreter_arguments(interpreter: list[str], command: s
 
     env.execute({"command": command})
 
-    assert shlex.split(env.session.run.call_args.kwargs["shell"]) == [*interpreter, command]
+    assert shlex.split(env.session.run.call_args.kwargs["shell"]) == [
+        *interpreter,
+        command,
+    ]
 
 
 def test_execute_combines_stdout_and_stderr():

@@ -59,16 +59,28 @@ def get_content_string(message: dict) -> str:
                 if isinstance(rc, str):
                     texts.append(_format_observation(rc))
                 elif isinstance(rc, list):
-                    texts.extend(_format_observation(b["text"]) for b in rc if isinstance(b, dict) and b.get("text"))
+                    texts.extend(
+                        _format_observation(b["text"])
+                        for b in rc
+                        if isinstance(b, dict) and b.get("text")
+                    )
             elif text := item.get("text"):
                 texts.append(text)
 
     # Handle traditional tool_calls format (OpenAI/LiteLLM style)
     if tool_calls := message.get("tool_calls"):
         for tc in tool_calls:
-            func = tc.get("function", {}) if isinstance(tc, dict) else getattr(tc, "function", None)
+            func = (
+                tc.get("function", {})
+                if isinstance(tc, dict)
+                else getattr(tc, "function", None)
+            )
             if func:
-                args = func.get("arguments", "{}") if isinstance(func, dict) else getattr(func, "arguments", "{}")
+                args = (
+                    func.get("arguments", "{}")
+                    if isinstance(func, dict)
+                    else getattr(func, "arguments", "{}")
+                )
                 texts.append(_format_tool_call(args))
 
     # Handle Responses API format (output array)
